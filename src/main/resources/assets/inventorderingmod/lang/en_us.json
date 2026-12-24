@@ -1,0 +1,15 @@
+{
+  "inventorderingmod.button": "Apply my layout",
+  "inventorderingmod.button.help": "Best gear to its slots, then sort the rest",
+  "inventorderingmod.chest": "Order this chest",
+  "inventorderingmod.chest.help": "Gear, combat, food, utility, blocks, materials",
+  "inventorderingmod.row.hotbar": "Hotbar",
+  "inventorderingmod.row.top": "Top row",
+  "inventorderingmod.row.middle": "Middle row",
+  "inventorderingmod.row.bottom": "Bottom row",
+  "inventorderingmod.slot": "Slot %s",
+  "inventorderingmod.slot.help": "Pick from the list or type any item id. Blank leaves the slot free.",
+  "inventorderingmod.slot.unknown": "No item with that id",
+  "inventorderingmod.cursor": "Put down the item you're holding first",
+  "inventorderingmod.no_plan": "Couldn't arrange safely, so nothing was moved. Free up one slot and try again."
+}

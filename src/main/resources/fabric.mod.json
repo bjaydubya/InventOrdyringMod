@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "inventorderingmod",
+  "version": "${version}",
+  "name": "InventOrderingMod",
+  "description": "Adds a button that puts your chosen gear in fixed slots and orders the rest. Orders chests too.",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["inventorderingmod.InventoryLayoutClient"], "modmenu": ["inventorderingmod.SettingsScreen"] },
+  "mixins": ["inventorderingmod.mixins.json"],
+  "depends": {
+    "fabricloader": "*",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "recommends": { "modmenu": "*", "cloth-config": "*" }
+}
