@@ -1,11 +1,13 @@
 package inventorderingmod;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -46,7 +48,8 @@ public final class LayoutButton extends ImageButton {
 
     private List<Component> tooltip() {
         if (!chest) {
-            return List.of(getMessage(), help);
+            return List.of(getMessage(), help,
+                    Component.translatable("inventorderingmod.button.settings").withStyle(ChatFormatting.GRAY));
         }
         List<Component> lines = new ArrayList<>();
         lines.add(getMessage());
@@ -57,6 +60,16 @@ public final class LayoutButton extends ImageButton {
         }
         lines.add(help);
         return lines;
+    }
+
+    /** Right-clicking the inventory's button opens the settings. */
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        if (chest || event.button() != InputConstants.MOUSE_BUTTON_RIGHT || !isMouseOver(event.x(), event.y())) {
+            return super.mouseClicked(event, doubled);
+        }
+        InventoryLayoutClient.openSettings(Minecraft.getInstance());
+        return true;
     }
 
     /** Scrolling only picks the layout. Nothing moves until the button is pressed. */

@@ -43,7 +43,7 @@ public final class SettingsScreen extends Screen {
     private Button save;
 
     public SettingsScreen(Screen parent) {
-        super(Component.literal("InventOrderingMod"));
+        super(Component.literal("InventOrdyringMod"));
         this.parent = parent;
         LayoutConfig config = LayoutConfig.load();
         for (String name : LayoutConfig.ROWS) {
@@ -104,6 +104,9 @@ public final class SettingsScreen extends Screen {
                 choose(slot);
             }).bounds(left() + 185, y, 16, 16).build());
         }
+        Button copy = addRenderableWidget(Button.builder(Component.translatable("inventorderingmod.copy_row"), button -> copyRow())
+                .bounds(left() + LIST_LEFT, 2, WIDTH - LIST_LEFT, 16).build());
+        copy.active = minecraft.player != null;
         int y = height - 22;
         addRenderableWidget(Button.builder(Component.translatable("inventorderingmod.clear_row"), button -> clear(List.of(row)))
                 .bounds(left(), y, 98, 18).build());
@@ -119,6 +122,15 @@ public final class SettingsScreen extends Screen {
     private void show(String name) {
         row = name;
         column = 0;
+        rebuildWidgets();
+    }
+
+    /** Fills this row's boxes with what the player has there now. Still needs Save. */
+    private void copyRow() {
+        for (int i = 0; i < 9; i++) {
+            int slot = new LayoutConfig.Pin(row, i + 1, "", null).inventorySlot();
+            texts.get(row)[i] = Category.describe(minecraft.player.getInventory().getItem(slot), texts.get(row)[i]);
+        }
         rebuildWidgets();
     }
 
@@ -270,7 +282,7 @@ public final class SettingsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
         super.extractRenderState(context, mouseX, mouseY, deltaTicks);
-        context.centeredText(font, title, width / 2, 7, WHITE);
+        context.text(font, title, left() + 2, 7, WHITE);
         for (int i = 0; i < 9; i++) {
             int y = TOP + i * lineHeight();
             context.text(font, String.valueOf(i + 1), left() + 2, y + 4, i == column ? WHITE : GRAY);

@@ -2,6 +2,7 @@ package inventorderingmod;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -68,6 +69,15 @@ public final class InventoryLayoutClient implements ClientModInitializer {
             minecraft.gameMode.handleContainerInput(
                     menu.containerId, menuSlots[click.slot()], click.right() ? 1 : 0, ContainerInput.PICKUP, minecraft.player);
         }
+    }
+
+    /** Opens the settings from the inventory, and comes back to it. */
+    static void openSettings(Minecraft minecraft) {
+        if (!minecraft.player.containerMenu.getCarried().isEmpty()) {
+            tell(minecraft, "inventorderingmod.cursor");
+            return;
+        }
+        minecraft.gui.setScreen(new SettingsScreen(new InventoryScreen(minecraft.player)));
     }
 
     /** Maps inventory positions 0-35 to their slot numbers in the open screen. */

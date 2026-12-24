@@ -148,6 +148,38 @@ public final class ButtonTest implements FabricClientGameTest {
         context.takeScreenshot("settings_blank");
         click(context, "inventorderingmod.save");
         check(slots(read()) == 0, "clear all left something: " + read());
+
+        context.setScreen(() -> new com.terraformersmc.modmenu.gui.ModsScreen(null));
+        context.waitTicks(20);
+        context.takeScreenshot("mods_list");
+
+        // From the inventory: right-click the button, copy the hotbar and the bottom row, save, and be back.
+        context.setScreen(() -> null);
+        context.waitTicks(3);
+        context.getInput().pressKey(options -> options.keyInventory);
+        context.waitForScreen(InventoryScreen.class);
+        List<String> carried = context.computeOnClient(client -> list(client.player));
+        double[] button = buttonPosition(context);
+        context.getInput().setCursorPos(button[0], button[1]);
+        context.waitTicks(3);
+        context.takeScreenshot("inventory_tooltip");
+        context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitForScreen(inventorderingmod.SettingsScreen.class);
+        click(context, "inventorderingmod.copy_row");
+        context.takeScreenshot("settings_copied");
+        click(context, "inventorderingmod.row.bottom");
+        click(context, "inventorderingmod.copy_row");
+        context.takeScreenshot("settings_copied_bottom");
+        click(context, "inventorderingmod.save");
+        context.waitForScreen(InventoryScreen.class);
+        System.out.println("COPIED " + read().replaceAll("\\s", ""));
+        check(slots(read()) == 10, "copied slots: " + read());
+        // The inventory already is as copied, so the button must leave those rows alone.
+        context.clickScreenButton("inventorderingmod.button");
+        context.waitTicks(10);
+        List<String> now = context.computeOnClient(client -> list(client.player));
+        check(carried.subList(0, 9).equals(now.subList(0, 9)) && carried.subList(27, 29).equals(now.subList(27, 29)),
+                "copied rows moved: " + carried + " to " + now);
     }
 
     private static int slots(String json) {

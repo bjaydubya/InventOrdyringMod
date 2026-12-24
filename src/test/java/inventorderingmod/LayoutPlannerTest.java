@@ -111,6 +111,18 @@ class LayoutPlannerTest {
     }
 
     @Test
+    void copyingDescribesWhatIsInTheSlot() {
+        assertEquals("", Category.describe(ItemStack.EMPTY, "sword"));
+        assertEquals("sword", Category.describe(new ItemStack(Items.IRON_SWORD), ""));
+        assertEquals("pickaxe", Category.describe(new ItemStack(Items.IRON_PICKAXE), "pickaxe with fortune"));
+        assertEquals("pickaxe with silk_touch", Category.describe(enchanted(Enchantments.SILK_TOUCH, 1), "pickaxe with fortune"));
+        assertEquals("pickaxe with efficiency", Category.describe(enchanted(Enchantments.EFFICIENCY, 5), "pickaxe with efficiency"));
+        assertEquals("arrow", Category.describe(new ItemStack(Items.ARROW, 5), "torch"));
+        assertEquals("golden_carrot", Category.describe(new ItemStack(Items.GOLDEN_CARROT), ""));
+        assertEquals("food", Category.describe(new ItemStack(Items.GOLDEN_CARROT), "food"));
+    }
+
+    @Test
     void blankSettingsLeaveTheHotbarAlone() {
         List<ItemStack> inventory = empty();
         inventory.set(3, new ItemStack(Items.BREAD));

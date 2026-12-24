@@ -40,6 +40,45 @@ final class Category {
         return id.equals(item.contains(":") ? item : "minecraft:" + item);
     }
 
+    /**
+     * What to type in a slot's box to keep this kind of item there. Tools become "the best one", so the slot still
+     * works after an upgrade.
+     *
+     * @param before what the box says now, which stays when it already fits
+     */
+    static String describe(ItemStack stack, String before) {
+        if (stack.isEmpty()) {
+            return "";
+        }
+        LayoutConfig.Pin pin = LayoutConfig.Pin.parse("hotbar", 1, before).orElse(null);
+        boolean fits = pin != null && matches(pin.item(), stack);
+        String path = path(stack);
+        for (String tool : TOOLS) {
+            if (matches(tool, stack)) {
+                if (fits && pin.prefer() != null && hasEnchantment(stack, pin.prefer())) {
+                    return before;
+                }
+                for (String enchantment : List.of("fortune", "silk_touch")) {
+                    if (tool.equals("pickaxe") && hasEnchantment(stack, enchantment)) {
+                        return tool + " with " + enchantment;
+                    }
+                }
+                return tool;
+            }
+        }
+        if (fits) {
+            return before;
+        }
+        Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return id.getNamespace().equals("minecraft") ? path : id.toString();
+    }
+
+    private static boolean hasEnchantment(ItemStack stack, String enchantment) {
+        String id = enchantment.contains(":") ? enchantment : "minecraft:" + enchantment;
+        return EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet().stream()
+                .anyMatch(entry -> entry.getKey().getRegisteredName().equals(id));
+    }
+
     static boolean isKnown(String item) {
         if (TOOLS.contains(item) || item.equals("food")) {
             return true;

@@ -1,8 +1,8 @@
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
-version = '1.4.0'
-base.archivesName = 'inventorderingmod-fabric-26.3'
+version = '1.5.0'
+base.archivesName = 'inventordyringmod-fabric-26.3'
 
 repositories {
     maven { url = 'https://api.modrinth.com/maven' }

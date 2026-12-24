@@ -1,6 +1,8 @@
 {
   "inventorderingmod.button": "Apply my layout",
   "inventorderingmod.button.help": "Best gear to its slots, then sort the rest",
+  "inventorderingmod.button.settings": "Right-click for settings",
+  "inventorderingmod.copy_row": "Copy this row from my inventory",
   "inventorderingmod.chest": "Order this chest",
   "inventorderingmod.chest.help": "Scroll to change, click to order",
   "inventorderingmod.chest.packed": "Packed together",
