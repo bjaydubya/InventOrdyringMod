@@ -28,7 +28,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LayoutPlannerTest {
-    private static final List<LayoutConfig.Pin> PINS = LayoutConfig.defaults().slots();
+    private static final List<LayoutConfig.Pin> PINS = List.of(
+            pin("hotbar", 1, "sword"), pin("hotbar", 2, "pickaxe with fortune"), pin("hotbar", 3, "axe"),
+            pin("hotbar", 4, "shovel"), pin("hotbar", 5, "bow"), pin("hotbar", 8, "food"),
+            pin("hotbar", 9, "firework_rocket"), pin("bottom", 1, "ender_chest"), pin("bottom", 2, "pickaxe with silk_touch"));
 
     private static HolderLookup.Provider registries;
 
@@ -85,6 +88,36 @@ class LayoutPlannerTest {
                 new ItemStack(Items.SADDLE), new ItemStack(Items.STONE, 64), new ItemStack(Items.SHEARS), ItemStack.EMPTY);
         assertEquals(List.of(Items.SHEARS, Items.ARROW, Items.BREAD, Items.TORCH, Items.COBBLESTONE, Items.STONE,
                 Items.LEATHER, Items.SADDLE, Items.AIR), sort(mixed).stream().map(ItemStack::getItem).toList());
+    }
+
+    private static LayoutConfig.Pin pin(String row, int column, String text) {
+        return LayoutConfig.Pin.parse(row, column, text).orElseThrow();
+    }
+
+    @Test
+    void searchFindsItemsByNameAndId() {
+        ItemSearch search = new ItemSearch(Map.of());
+        List<String> arrows = search.find("arrow").stream().map(ItemSearch.Entry::text).toList();
+        assertEquals("arrow", arrows.getFirst());
+        assertTrue(arrows.containsAll(List.of("spectral_arrow", "tipped_arrow")));
+        assertEquals("ender_pearl", search.find("ender pe").getFirst().text());
+        assertEquals("pickaxe with fortune", search.find("fortune").getFirst().text());
+        assertTrue(search.find("zzz").isEmpty());
+        assertTrue(search.find("").size() > 1000);
+        // Whatever the list offers must be accepted by the box.
+        assertTrue(search.find("").stream().allMatch(entry -> LayoutConfig.isValid(entry.text())));
+        assertTrue(LayoutConfig.isValid("Ender Pearl"));
+        assertTrue(!search.icon("pickaxe with efficiency").isEmpty());
+    }
+
+    @Test
+    void blankSettingsLeaveTheHotbarAlone() {
+        List<ItemStack> inventory = empty();
+        inventory.set(3, new ItemStack(Items.BREAD));
+        inventory.set(20, new ItemStack(Items.NETHERITE_SWORD));
+        List<ItemStack> result = LayoutPlanner.arrange(inventory, LayoutConfig.blank().slots(), LayoutPlannerTest::sort);
+        assertItem(result, 3, Items.BREAD, 1);
+        assertItem(result, 9, Items.NETHERITE_SWORD, 1);
     }
 
     @Test

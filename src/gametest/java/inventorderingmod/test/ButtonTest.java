@@ -1,7 +1,7 @@
 package inventorderingmod.test;
 
 import inventorderingmod.LayoutButton;
-import inventorderingmod.SettingsScreen;
+import inventorderingmod.ModMenuEntry;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -25,6 +25,8 @@ public final class ButtonTest implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             var server = world.getServer();
+            check(slots(read()) == 0, "a new install should start blank");
+            java.nio.file.Files.writeString(file(), LAYOUT);
             server.runCommand("gamemode survival @a");
             String[] start = {
                     "0 iron_sword", "1 netherite_pickaxe[enchantments={silk_touch:1,efficiency:5}]", "2 torch 6", "5 shield",
@@ -63,24 +65,119 @@ public final class ButtonTest implements FabricClientGameTest {
             context.waitTicks(5);
             doubleChest(context, server);
             settings(context);
-        }
-    }
-
-    /** Opens the settings the way Mod Menu does, saves, and checks the default layout is what got written. */
-    private static void settings(ClientGameTestContext context) {
-        java.nio.file.Path file = FabricLoader.getInstance().getConfigDir().resolve("inventorderingmod.json");
-        try {
-            String before = java.nio.file.Files.readString(file);
-            context.setScreen(() -> new SettingsScreen().getModConfigScreenFactory().create(null));
-            context.waitTicks(10);
-            context.takeScreenshot("settings");
-            context.runOnClient(client -> ((me.shedaniel.clothconfig2.gui.AbstractConfigScreen) client.gui.screen()).saveAll(false));
-            context.waitTicks(5);
-            String after = java.nio.file.Files.readString(file);
-            check(before.equals(after), "settings changed on save: " + after);
         } catch (java.io.IOException e) {
             throw new AssertionError(e);
         }
+    }
+
+    private static final String LAYOUT = """
+            {"slots": [{"row": "hotbar", "column": 1, "item": "sword"}, {"row": "hotbar", "column": 2, "item": "pickaxe", "prefer": "fortune"},
+            {"row": "hotbar", "column": 3, "item": "axe"}, {"row": "hotbar", "column": 4, "item": "shovel"}, {"row": "hotbar", "column": 5, "item": "bow"},
+            {"row": "hotbar", "column": 8, "item": "food"}, {"row": "hotbar", "column": 9, "item": "firework_rocket"},
+            {"row": "bottom", "column": 1, "item": "ender_chest"}, {"row": "bottom", "column": 2, "item": "pickaxe", "prefer": "silk_touch"}]}""";
+
+    private static java.nio.file.Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("inventorderingmod.json");
+    }
+
+    private static String read() {
+        try {
+            return java.nio.file.Files.readString(file());
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** Uses the settings page with a real mouse and keyboard. */
+    private static void settings(ClientGameTestContext context) {
+        String before = read();
+        open(context);
+        context.takeScreenshot("settings");
+        click(context, "inventorderingmod.save");
+        check(before.replaceAll("\\s", "").contains("sword") && slots(read()) == 9, "saving without changes lost slots: " + read());
+
+        // Click the sixth box, type, and take the first match with Enter.
+        open(context);
+        clickBox(context, 5);
+        context.getInput().typeChars("arrow");
+        context.waitTicks(3);
+        context.takeScreenshot("settings_arrow");
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN);
+        // Then the seventh, and pick the second match with the mouse.
+        clickBox(context, 6);
+        context.getInput().typeChars("arrow");
+        context.waitTicks(3);
+        double[] line = context.computeOnClient(client -> new double[]{(client.gui.screen().width - 410) / 2.0 + 260, 40 + 18 + 9});
+        clickAt(context, line);
+        context.takeScreenshot("settings_picked");
+        click(context, "inventorderingmod.save");
+        check(slots(read()) == 11 && read().contains("\"arrow\"") && read().contains("_arrow\""), "arrows not saved: " + read());
+
+        // Tab moves to the next box, and the bottom row is a tab away.
+        open(context);
+        click(context, "inventorderingmod.row.bottom");
+        context.takeScreenshot("settings_bottom");
+        clickBox(context, 3);
+        context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_TAB);
+        context.waitTicks(3);
+        context.getInput().typeChars("ender pearl");
+        context.waitTicks(3);
+        context.takeScreenshot("settings_tab");
+        click(context, "inventorderingmod.save");
+        check(read().replaceAll("\\s", "").contains("\"bottom\",\"column\":5,\"item\":\"ender_pearl\""), "tab went to the wrong slot: " + read());
+
+        // Typing over a finished box replaces it, and a mistake can't be saved.
+        open(context);
+        clickBox(context, 0);
+        context.getInput().typeChars("arrowz");
+        context.waitTicks(3);
+        context.takeScreenshot("settings_mistake");
+        check(context.computeOnClient(client -> client.gui.screen().children().stream()
+                .filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                .map(net.minecraft.client.gui.components.Button.class::cast)
+                .anyMatch(button -> button.getMessage().getString().equals("Save") && !button.active)), "a mistake could be saved");
+        check(context.computeOnClient(client -> client.gui.screen().children().stream()
+                .filter(net.minecraft.client.gui.components.EditBox.class::isInstance)
+                .map(net.minecraft.client.gui.components.EditBox.class::cast).findFirst().orElseThrow().getValue()).equals("arrowz"),
+                "typing did not replace the old text");
+        click(context, "gui.cancel");
+        check(slots(read()) == 12, "cancel changed the slots");
+
+        open(context);
+        click(context, "inventorderingmod.clear_all");
+        context.takeScreenshot("settings_blank");
+        click(context, "inventorderingmod.save");
+        check(slots(read()) == 0, "clear all left something: " + read());
+    }
+
+    private static int slots(String json) {
+        return json.split("\"column\"", -1).length - 1;
+    }
+
+    private static void open(ClientGameTestContext context) {
+        context.setScreen(() -> new ModMenuEntry().getModConfigScreenFactory().create(null));
+        context.waitTicks(5);
+    }
+
+    private static void click(ClientGameTestContext context, String button) {
+        context.clickScreenButton(button);
+        context.waitTicks(3);
+    }
+
+    private static void clickBox(ClientGameTestContext context, int index) {
+        clickAt(context, context.computeOnClient(client -> {
+            var box = client.gui.screen().children().stream().filter(net.minecraft.client.gui.components.EditBox.class::isInstance)
+                    .map(net.minecraft.client.gui.components.EditBox.class::cast).toList().get(index);
+            return new double[]{box.getX() + 20, box.getY() + 8};
+        }));
+    }
+
+    private static void clickAt(ClientGameTestContext context, double[] at) {
+        double scale = context.computeOnClient(client -> (double) client.getWindow().getGuiScale());
+        context.getInput().setCursorPos(at[0] * scale, at[1] * scale);
+        context.waitTicks(2);
+        context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(3);
     }
 
     /** Fills a double chest with a messy mix, presses its button and checks nothing went missing. */

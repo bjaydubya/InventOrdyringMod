@@ -12,8 +12,11 @@
   "inventorderingmod.row.middle": "Middle row",
   "inventorderingmod.row.bottom": "Bottom row",
   "inventorderingmod.slot": "Slot %s",
-  "inventorderingmod.slot.help": "Pick from the list or type any item id. Blank leaves the slot free.",
-  "inventorderingmod.slot.unknown": "No item with that id",
+  "inventorderingmod.slot.blank": "Blank: type to search",
+  "inventorderingmod.clear_row": "Clear this row",
+  "inventorderingmod.clear_all": "Clear all rows",
+  "inventorderingmod.save": "Save",
+  "inventorderingmod.slot.unknown": "No item matches",
   "inventorderingmod.cursor": "Put down the item you're holding first",
   "inventorderingmod.no_plan": "Couldn't arrange safely, so nothing was moved. Free up one slot and try again."
 }

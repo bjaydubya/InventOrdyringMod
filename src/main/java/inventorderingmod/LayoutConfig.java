@@ -13,7 +13,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
-/** The slots to fill, read from config/inventorderingmod.json on every press so edits apply without a restart. */
+/** The slots to fill, the first choosing first, read from config/inventorderingmod.json on every press so edits apply without a restart. */
 record LayoutConfig(List<Pin> slots) {
     static final List<String> ROWS = List.of("hotbar", "top", "middle", "bottom");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -44,7 +44,7 @@ record LayoutConfig(List<Pin> slots) {
         static Optional<Pin> parse(String row, int column, String text) {
             String[] parts = text.trim().toLowerCase(Locale.ROOT).split(" +with +", 2);
             return parts[0].isEmpty() ? Optional.empty()
-                    : Optional.of(new Pin(row, column, parts[0], parts.length > 1 ? parts[1].replace(' ', '_') : null));
+                    : Optional.of(new Pin(row, column, parts[0].replace(' ', '_'), parts.length > 1 ? parts[1].replace(' ', '_') : null));
         }
 
         String text() {
@@ -52,18 +52,9 @@ record LayoutConfig(List<Pin> slots) {
         }
     }
 
-    /** Earlier entries choose first, so the first pickaxe slot gets the best pickaxe. */
-    static LayoutConfig defaults() {
-        return new LayoutConfig(List.of(
-                new Pin("hotbar", 1, "sword", null),
-                new Pin("hotbar", 2, "pickaxe", "fortune"),
-                new Pin("hotbar", 3, "axe", null),
-                new Pin("hotbar", 4, "shovel", null),
-                new Pin("hotbar", 5, "bow", null),
-                new Pin("hotbar", 8, "food", null),
-                new Pin("hotbar", 9, "firework_rocket", null),
-                new Pin("bottom", 1, "ender_chest", null),
-                new Pin("bottom", 2, "pickaxe", "silk_touch")));
+    /** No set slots, so the button only orders the main inventory. */
+    static LayoutConfig blank() {
+        return new LayoutConfig(List.of());
     }
 
     String textAt(String row, int column) {
@@ -91,8 +82,8 @@ record LayoutConfig(List<Pin> slots) {
         Path file = file();
         try {
             if (Files.notExists(file)) {
-                defaults().save();
-                return defaults();
+                blank().save();
+                return blank();
             }
             LayoutConfig config = GSON.fromJson(Files.readString(file), LayoutConfig.class);
             Set<Integer> seen = new HashSet<>();
@@ -103,8 +94,8 @@ record LayoutConfig(List<Pin> slots) {
             }
             return config;
         } catch (Exception e) {
-            InventoryLayoutClient.LOGGER.error("Can't use {}, so the built-in layout applies", file, e);
-            return defaults();
+            InventoryLayoutClient.LOGGER.error("Can't use {}, so no slots are set", file, e);
+            return blank();
         }
     }
 }
