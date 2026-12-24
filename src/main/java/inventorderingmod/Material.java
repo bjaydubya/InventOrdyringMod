@@ -30,6 +30,18 @@ enum Material {
         this.names = List.of(names);
     }
 
+    enum Family { WOOD, ROCK, MINERAL, WOOL, LEATHER, GLASS, TERRACOTTA, CONCRETE, OTHER }
+
+    Family family() {
+        if (compareTo(WOOD) <= 0) {
+            return Family.WOOD;
+        }
+        if (compareTo(QUARTZ) <= 0) {
+            return Family.ROCK;
+        }
+        return compareTo(RESIN) <= 0 ? Family.MINERAL : Family.valueOf(name());
+    }
+
     static Material of(ItemStack stack) {
         String id = Sorter.path(stack);
         if (PLAIN_IRON.contains(id) || id.endsWith("bucket")) {

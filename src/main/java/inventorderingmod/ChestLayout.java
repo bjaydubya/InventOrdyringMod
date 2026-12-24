@@ -21,8 +21,8 @@ enum ChestLayout {
     PACKED,
     /** Each group starts at the left edge. */
     ROWS,
-    /** Everything oak, then everything iron, and so on. */
-    MATERIAL,
+    /** Each block or material starts at the left edge, as far as there is room. */
+    TYPES,
     /** Reds first, then through the rainbow to brown, white, gray and black. */
     COLOR;
 
@@ -75,7 +75,7 @@ enum ChestLayout {
         return switch (this) {
             case PACKED -> Sorter.sort(stacks, usual);
             case ROWS -> inRows(Sorter.sort(stacks, usual));
-            case MATERIAL -> Sorter.sort(stacks, Comparator.comparing(Material::of).thenComparing(usual));
+            case TYPES -> TypeRows.arrange(stacks, usual);
             case COLOR -> Sorter.sort(stacks,
                     Comparator.comparing((ItemStack stack) -> shade.apply(stack.getItem())).thenComparing(usual));
         };

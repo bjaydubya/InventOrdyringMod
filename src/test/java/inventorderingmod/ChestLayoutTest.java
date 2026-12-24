@@ -98,6 +98,94 @@ class ChestLayoutTest {
     }
 
     @Test
+    void everyBlockGetsItsOwnRowWhenThereIsRoom() {
+        List<ItemStack> result = arrange(ChestLayout.TYPES, chest(54, Items.DIRT, Items.STONE, Items.OAK_PLANKS,
+                Items.GLASS, Items.STONE, Items.OAK_LOG));
+        assertRows(result, Items.OAK_LOG, Items.OAK_PLANKS, Items.STONE, Items.GLASS, Items.DIRT);
+        assertEquals(Items.AIR, result.get(1).getItem());
+    }
+
+    /** Nine kinds in six rows: the oaks share, then the spruces, then the stones, but never wood with stone. */
+    @Test
+    void closestRelativesShareWhenRowsRunOut() {
+        List<ItemStack> result = arrange(ChestLayout.TYPES, chest(54, Items.OAK_LOG, Items.OAK_PLANKS, Items.SPRUCE_LOG,
+                Items.SPRUCE_PLANKS, Items.STONE, Items.COBBLESTONE, Items.GRANITE, Items.GLASS, Items.DIRT));
+        assertRows(result, Items.OAK_LOG, Items.SPRUCE_LOG, Items.COBBLESTONE, Items.GRANITE, Items.GLASS, Items.DIRT);
+        assertEquals(Items.OAK_PLANKS, result.get(1).getItem());
+        assertEquals(Items.SPRUCE_PLANKS, result.get(10).getItem());
+        assertEquals(Items.STONE, result.get(19).getItem());
+    }
+
+    /** In a single chest there are three rows, so wood, stone and glass each keep one. */
+    @Test
+    void familiesStayApartInASmallChest() {
+        assertRows(arrange(ChestLayout.TYPES, chest(27, Items.OAK_LOG, Items.SPRUCE_LOG, Items.BIRCH_LOG, Items.STONE,
+                Items.GRANITE, Items.GLASS)), Items.OAK_LOG, Items.STONE, Items.GLASS);
+    }
+
+    @Test
+    void toolsAndFoodStayTogether() {
+        List<ItemStack> result = arrange(ChestLayout.TYPES, chest(54, Items.IRON_SWORD, Items.IRON_AXE, Items.BREAD,
+                Items.APPLE, Items.COAL, Items.IRON_INGOT));
+        assertEquals(Items.IRON_AXE, result.get(1).getItem());
+        assertEquals(Sorter.Group.FOOD, Sorter.group(result.get(10)));
+        assertEquals(Items.COAL, result.get(18).getItem());
+        assertEquals(Items.IRON_INGOT, result.get(27).getItem());
+    }
+
+    /** A storage room chest: one kind of block in different woods. */
+    @Test
+    void eachWoodGetsItsOwnRow() {
+        for (String block : new String[]{"planks", "log", "leaves"}) {
+            List<ItemStack> chest = chest(54);
+            String[] woods = {"birch", "oak", "acacia", "spruce", "dark_oak", "jungle"};
+            for (int i = 0; i < 30; i++) {
+                chest.set(i, new ItemStack(item(woods[i % 6] + "_" + block), 64));
+            }
+            List<ItemStack> result = arrange(ChestLayout.TYPES, chest);
+            String[] order = {"oak", "spruce", "birch", "jungle", "acacia", "dark_oak"};
+            for (int slot = 0; slot < 54; slot++) {
+                assertEquals(slot % 9 < 5 ? item(order[slot / 9] + "_" + block) : Items.AIR, result.get(slot).getItem(), block + " " + slot);
+            }
+        }
+    }
+
+    /** Eight woods in six rows: the four with one stack pair up, and the big ones keep their rows. */
+    @Test
+    void theSmallestWoodsDoubleUp() {
+        List<ItemStack> chest = chest(54);
+        String[] woods = {"oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry"};
+        int slot = 0;
+        for (int i = 0; i < 8; i++) {
+            for (int n = 0; n < (i < 4 ? 6 : 1); n++) {
+                chest.set(slot++, new ItemStack(item(woods[i] + "_planks"), 64));
+            }
+        }
+        assertRows(arrange(ChestLayout.TYPES, chest), item("oak_planks"), item("spruce_planks"), item("birch_planks"),
+                item("jungle_planks"), item("acacia_planks"), item("mangrove_planks"));
+    }
+
+    private static Item item(String id) {
+        return everything.stream().filter(item -> item.toString().equals("minecraft:" + id)).findFirst().orElseThrow();
+    }
+
+    private static void assertRows(List<ItemStack> stacks, Item... firsts) {
+        for (int row = 0; row < firsts.length; row++) {
+            assertEquals(firsts[row], stacks.get(row * 9).getItem(), "row " + row);
+        }
+    }
+
+    @Test
+    void everyMaterialHasAFamily() {
+        for (Material material : Material.values()) {
+            material.family();
+        }
+        assertEquals(Material.Family.WOOD, Material.WOOD.family());
+        assertEquals(Material.Family.ROCK, Material.STONE.family());
+        assertEquals(Material.Family.MINERAL, Material.COAL.family());
+    }
+
+    @Test
     void materials() {
         Map<Item, Material> expected = Map.ofEntries(
                 Map.entry(Items.DARK_OAK_PLANKS, Material.DARK_OAK), Map.entry(Items.STRIPPED_OAK_LOG, Material.OAK),

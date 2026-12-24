@@ -116,17 +116,55 @@ public final class ButtonTest implements FabricClientGameTest {
         check(server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().containerMenu.getSlot(0).getItem()
                 .is(Items.IRON_SWORD)), "chest was not ordered");
         otherLayouts(context, server, before);
+        planks(context, server);
     }
 
-    /** Scrolls over the button to each layout in turn, and presses it. */
-    private static void otherLayouts(ClientGameTestContext context, TestServerContext server, Map<String, Integer> before) {
-        double[] cursor = context.computeOnClient(client -> {
+    /** A storage room chest: each wood should get its own row. */
+    private static void planks(ClientGameTestContext context, TestServerContext server) {
+        String[] woods = {"birch", "oak", "acacia", "spruce", "jungle"};
+        for (int i = 0; i < 27; i++) {
+            for (int side = 0; side < 2; side++) {
+                server.runCommand("execute at @p run item replace block ~" + side + " ~ ~2 container." + i + " with minecraft:"
+                        + (i < 11 ? woods[(i * 2 + side) % 5] + "_planks " + (20 + i * 4) : "air"));
+            }
+        }
+        context.waitTicks(5);
+        double[] cursor = buttonPosition(context);
+        context.getInput().setCursorPos(cursor[0], cursor[1]);
+        context.waitTicks(2);
+        context.getInput().scroll(-1);
+        context.waitTicks(2);
+        context.getInput().scroll(-1);
+        context.waitTicks(2);
+        context.takeScreenshot("planks_before_tooltip");
+        Map<String, Integer> before = server.computeOnServer(s -> chestTotal(s.getPlayerList().getPlayers().getFirst()));
+        context.clickScreenButton("inventorderingmod.chest");
+        context.waitTicks(10);
+        context.getInput().setCursorPos(1, 1);
+        context.waitTicks(2);
+        context.takeScreenshot("planks_types");
+        List<String> after = server.computeOnServer(s -> chestList(s.getPlayerList().getPlayers().getFirst()));
+        System.out.println("CHEST planks " + after);
+        check(before.equals(server.computeOnServer(s -> chestTotal(s.getPlayerList().getPlayers().getFirst()))), "planks changed");
+        String[] order = {"oak", "spruce", "birch", "jungle", "acacia"};
+        for (int row = 0; row < order.length; row++) {
+            check(after.get(row * 9).endsWith(":" + order[row] + "_planks"), "row " + row + " starts with " + after.get(row * 9));
+        }
+    }
+
+    private static double[] buttonPosition(ClientGameTestContext context) {
+        return context.computeOnClient(client -> {
             var button = client.gui.screen().children().stream()
                     .filter(LayoutButton.class::isInstance).map(LayoutButton.class::cast).findFirst().orElseThrow();
             double scale = client.getWindow().getGuiScale();
             return new double[]{(button.getX() + 5) * scale, (button.getY() + 4) * scale};
         });
-        for (String layout : new String[]{"rows", "material", "color", "packed"}) {
+    }
+
+    /** Scrolls over the button to each layout in turn, and presses it. */
+    private static void otherLayouts(ClientGameTestContext context, TestServerContext server, Map<String, Integer> before) {
+        double[] cursor = buttonPosition(context);
+        for (String layout : new String[]{"rows", "types", "color", "packed"}) {
             context.getInput().setCursorPos(cursor[0], cursor[1]);
             context.waitTicks(2);
             List<String> untouched = server.computeOnServer(s -> chestList(s.getPlayerList().getPlayers().getFirst()));

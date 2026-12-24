@@ -5,7 +5,7 @@
   "inventorderingmod.chest.help": "Scroll to change, click to order",
   "inventorderingmod.chest.packed": "Packed together",
   "inventorderingmod.chest.rows": "Each group on its own row",
-  "inventorderingmod.chest.material": "By material",
+  "inventorderingmod.chest.types": "Each type on its own row",
   "inventorderingmod.chest.color": "By color",
   "inventorderingmod.row.hotbar": "Hotbar",
   "inventorderingmod.row.top": "Top row",
