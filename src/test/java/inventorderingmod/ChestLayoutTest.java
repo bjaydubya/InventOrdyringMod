@@ -112,6 +112,25 @@ class ChestLayoutTest {
         }
     }
 
+    /** Eight materials in six rows: the four big ones keep a row each, and the metals with only a little share. */
+    @Test
+    void eachMaterialGetsItsOwnRow() {
+        String[] items = {"quartz_block", "coal_block", "coal_block", "coal_block", "coal_block", "iron_block", "gold_block", "gold_block",
+                "gold_block", "gold_block", "gold_block", "gold_block", "emerald_block", "emerald_block", "emerald_block", "emerald_block",
+                "emerald_block", "emerald_block", "amethyst_cluster", "slime_block", "slime_ball", "quartz", "quartz", "quartz", "quartz", "coal",
+                "copper_ingot", "iron_nugget", "gold_nugget", "gold_ingot", "emerald"};
+        List<ItemStack> chest = chest(54);
+        for (int i = 0; i < items.length; i++) {
+            chest.set(i, new ItemStack(item(items[i]), 64));
+        }
+        List<ItemStack> result = arrange(ChestLayout.MATERIALS, chest);
+        String[] words = {"quartz", "coal", "copper|iron|amethyst", "gold", "emerald", "slime"};
+        for (int slot = 0; slot < 54; slot++) {
+            String id = Sorter.path(result.get(slot));
+            assertTrue(id.equals("air") || id.matches(".*(" + words[slot / 9] + ").*"), "slot " + slot + " holds " + id);
+        }
+    }
+
     @Test
     void menuHoldsFourInTheOrderPicked() {
         ChestOptions options = ChestOptions.current().copy();

@@ -1,7 +1,7 @@
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
-version = '1.6.0'
+version = '1.7.0'
 base.archivesName = 'inventordyringmod-fabric-26.3'
 
 repositories {

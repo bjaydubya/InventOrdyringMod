@@ -8,6 +8,7 @@
   "inventorderingmod.chest.packed": "Packed together",
   "inventorderingmod.chest.rows": "Each group on its own row",
   "inventorderingmod.chest.types": "Each type on its own row",
+  "inventorderingmod.chest.materials": "Each material on its own row",
   "inventorderingmod.chest.color": "By color",
   "inventorderingmod.chest.color_rows": "Each color on its own row",
   "inventorderingmod.chest.color_columns": "Each color in its own column",

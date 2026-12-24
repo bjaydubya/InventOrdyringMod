@@ -67,6 +67,7 @@ public final class ButtonTest implements FabricClientGameTest {
             settings(context);
             chestSettings(context, server);
             everyMethod(context, server);
+            minerals(context, server);
         } catch (java.io.IOException e) {
             throw new AssertionError(e);
         }
@@ -329,6 +330,49 @@ public final class ButtonTest implements FabricClientGameTest {
                 context.runOnClient(client -> client.player.closeContainer());
                 context.waitTicks(5);
             }
+        }
+    }
+
+    /** A double chest of blocks, ingots and nuggets. */
+    private static void minerals(ClientGameTestContext context, TestServerContext server) {
+        open(context);
+        click(context, "inventorderingmod.row.chests");
+        for (String label : new String[]{"Rarest first", "Tallest first", "Each material on its own row"}) {
+            pick(context, label);
+        }
+        context.takeScreenshot("chests_tab_materials");
+        click(context, "inventorderingmod.save");
+        String[] items = {"quartz_block 60", "coal_block 64", "coal_block 64", "coal_block 64", "coal_block 7", "iron_block 64", "gold_block 64",
+                "gold_block 64", "gold_block 64", "gold_block 64", "gold_block 64", "gold_block 31", "emerald_block 64", "emerald_block 64",
+                "emerald_block 64", "emerald_block 64", "emerald_block 64", "emerald_block 16", "amethyst_cluster 64", "slime_block 35",
+                "quartz 64", "quartz 64", "quartz 64", "quartz 2", "coal 21", "copper_ingot 1", "iron_nugget 24", "gold_nugget 16", "gold_ingot 55", "emerald 5"};
+        server.runCommand("execute at @p run fill ~-1 ~ ~2 ~2 ~2 ~2 air");
+        server.runCommand("execute at @p run setblock ~ ~1 ~2 chest[facing=north,type=left]");
+        server.runCommand("execute at @p run setblock ~1 ~1 ~2 chest[facing=north,type=right]");
+        for (int i = 0; i < 54; i++) {
+            int from = i * 23 % 54;
+            if (from < items.length) {
+                server.runCommand("execute at @p run item replace block ~" + i / 27 + " ~1 ~2 container." + i % 27 + " with minecraft:" + items[from]);
+            }
+        }
+        context.waitTicks(5);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitForScreen(ContainerScreen.class);
+        context.waitTicks(5);
+        Map<String, Integer> before = server.computeOnServer(s -> chestTotal(s.getPlayerList().getPlayers().getFirst()));
+        check(before.size() == 14, "test chest holds " + before);
+        context.clickScreenButton("inventorderingmod.chest");
+        context.waitTicks(10);
+        context.getInput().setCursorPos(1, 1);
+        context.waitTicks(2);
+        context.takeScreenshot("materials");
+        List<String> after = server.computeOnServer(s -> chestList(s.getPlayerList().getPlayers().getFirst()));
+        System.out.println("CHEST materials " + after);
+        check(before.equals(server.computeOnServer(s -> chestTotal(s.getPlayerList().getPlayers().getFirst()))), "materials changed the items");
+        check(after.get(19).contains("iron") && after.get(21).contains("amethyst"), "shared row is out of order: " + after);
+        String[] words = {"quartz", "coal", "copper|iron|amethyst", "gold", "emerald", "slime"};
+        for (int slot = 0; slot < 54; slot++) {
+            check(after.get(slot).matches(".*(air|" + words[slot / 9] + ").*"), "slot " + slot + " holds " + after.get(slot));
         }
     }
 

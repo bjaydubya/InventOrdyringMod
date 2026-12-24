@@ -47,6 +47,9 @@ enum Material {
         if (PLAIN_IRON.contains(id) || id.endsWith("bucket")) {
             return IRON;
         }
+        if (id.equals("ancient_debris")) {
+            return NETHERITE;
+        }
         Material best = OTHER;
         int bestScore = 0;
         for (Material material : values()) {

@@ -30,6 +30,8 @@ enum ChestLayout {
     ROWS,
     /** Each block or material starts at the left edge, as far as there is room. */
     TYPES,
+    /** Everything made of one material starts at the left edge: gold blocks, ingots and nuggets together. */
+    MATERIALS,
     /** Reds first, then through the rainbow to brown, white, gray and black. */
     COLOR,
     COLOR_ROWS,
@@ -113,6 +115,7 @@ enum ChestLayout {
             case PACKED -> Sorter.sort(stacks, usual);
             case ROWS -> inRows(Sorter.sort(stacks, usual));
             case TYPES -> TypeRows.arrange(stacks, usual);
+            case MATERIALS -> MaterialRows.arrange(stacks, usual);
             case COLOR -> Sorter.sort(stacks, byColor);
             case COLOR_ROWS -> Lanes.arrange(Sorter.sort(stacks, byColor), stack -> colors.shade(stack.getItem()), false);
             case COLOR_COLUMNS -> Lanes.arrange(Sorter.sort(stacks, byColor), stack -> colors.shade(stack.getItem()), true);
