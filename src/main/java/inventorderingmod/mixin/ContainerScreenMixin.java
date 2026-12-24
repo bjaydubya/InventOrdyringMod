@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(AbstractContainerScreen.class)
 abstract class ContainerScreenMixin extends Screen {
@@ -50,6 +51,15 @@ abstract class ContainerScreenMixin extends Screen {
     @Inject(method = "extractContents", at = @At("HEAD"))
     private void inventorderingmod$follow(CallbackInfo info) {
         inventorderingmod$place();
+    }
+
+    // Container screens don't pass scrolling on to their buttons.
+    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
+    private void inventorderingmod$scroll(double mouseX, double mouseY, double scrollX, double scrollY,
+                                          CallbackInfoReturnable<Boolean> info) {
+        if (inventorderingmod$button != null && inventorderingmod$button.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) {
+            info.setReturnValue(true);
+        }
     }
 
     @Unique

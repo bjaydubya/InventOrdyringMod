@@ -39,11 +39,15 @@ final class Sorter {
 
     /** Returns a list of the same size, with part stacks combined and empty slots at the end. */
     static List<ItemStack> sort(List<ItemStack> stacks, Map<Item, Integer> creativeOrder) {
+        return sort(stacks, order(creativeOrder));
+    }
+
+    static List<ItemStack> sort(List<ItemStack> stacks, Comparator<ItemStack> order) {
         List<ItemStack> result = new ArrayList<>();
         for (ItemStack stack : stacks) {
             addCombined(result, stack.copy());
         }
-        result.sort(order(creativeOrder));
+        result.sort(order);
         while (result.size() < stacks.size()) {
             result.add(ItemStack.EMPTY);
         }
@@ -71,7 +75,7 @@ final class Sorter {
         return stack.isStackable() ? Group.MATERIALS : Group.OTHER;
     }
 
-    private static Comparator<ItemStack> order(Map<Item, Integer> creativeOrder) {
+    static Comparator<ItemStack> order(Map<Item, Integer> creativeOrder) {
         return Comparator.comparing(Sorter::group)
                 .thenComparing((a, b) -> switch (group(a)) {
                     case GEAR -> Comparator.comparingInt(Sorter::gearType)
@@ -121,7 +125,7 @@ final class Sorter {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
 
-    private static String path(ItemStack stack) {
+    static String path(ItemStack stack) {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
     }
 }

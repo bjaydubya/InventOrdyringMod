@@ -1,5 +1,6 @@
 package inventorderingmod.test;
 
+import inventorderingmod.LayoutButton;
 import inventorderingmod.SettingsScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -114,6 +115,52 @@ public final class ButtonTest implements FabricClientGameTest {
         check(!before.isEmpty() && before.equals(after), "chest items changed: " + before);
         check(server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().containerMenu.getSlot(0).getItem()
                 .is(Items.IRON_SWORD)), "chest was not ordered");
+        otherLayouts(context, server, before);
+    }
+
+    /** Scrolls over the button to each layout in turn, and presses it. */
+    private static void otherLayouts(ClientGameTestContext context, TestServerContext server, Map<String, Integer> before) {
+        double[] cursor = context.computeOnClient(client -> {
+            var button = client.gui.screen().children().stream()
+                    .filter(LayoutButton.class::isInstance).map(LayoutButton.class::cast).findFirst().orElseThrow();
+            double scale = client.getWindow().getGuiScale();
+            return new double[]{(button.getX() + 5) * scale, (button.getY() + 4) * scale};
+        });
+        for (String layout : new String[]{"rows", "material", "color", "packed"}) {
+            context.getInput().setCursorPos(cursor[0], cursor[1]);
+            context.waitTicks(2);
+            List<String> untouched = server.computeOnServer(s -> chestList(s.getPlayerList().getPlayers().getFirst()));
+            context.getInput().scroll(-1);
+            context.waitTicks(5);
+            check(untouched.equals(server.computeOnServer(s -> chestList(s.getPlayerList().getPlayers().getFirst()))),
+                    "scrolling moved items");
+            try {
+                check(java.nio.file.Files.readString(FabricLoader.getInstance().getConfigDir()
+                        .resolve("inventorderingmod-chest.txt")).equals(layout), "expected layout " + layout);
+            } catch (java.io.IOException e) {
+                throw new AssertionError(e);
+            }
+            context.takeScreenshot("chest_" + layout + "_tooltip");
+            context.clickScreenButton("inventorderingmod.chest");
+            context.waitTicks(10);
+            context.getInput().setCursorPos(1, 1);
+            context.waitTicks(2);
+            context.takeScreenshot("chest_" + layout);
+            List<String> onServer = server.computeOnServer(s -> chestList(s.getPlayerList().getPlayers().getFirst()));
+            System.out.println("CHEST " + layout + " " + onServer);
+            int[] rowsStartWith = {0, 9, 18, 36, 45};
+            String[] starts = {"iron_sword", "arrow", "oak_planks", "coal", "saddle"};
+            for (int i = 0; layout.equals("rows") && i < starts.length; i++) {
+                check(onServer.get(rowsStartWith[i]).endsWith(":" + starts[i]), "row starts with " + onServer.get(rowsStartWith[i]));
+            }
+            check(onServer.equals(context.computeOnClient(client -> chestList(client.player))), "client and server disagree");
+            check(before.equals(server.computeOnServer(s -> chestTotal(s.getPlayerList().getPlayers().getFirst()))),
+                    layout + " changed the items");
+        }
+    }
+
+    private static List<String> chestList(Player player) {
+        return player.containerMenu.slots.stream().limit(54).map(slot -> slot.getItem().toString()).toList();
     }
 
     private static Map<String, Integer> chestTotal(Player player) {

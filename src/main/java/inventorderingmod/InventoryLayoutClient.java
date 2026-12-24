@@ -27,6 +27,7 @@ public final class InventoryLayoutClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         LayoutConfig.load();
+        ChestLayout.load();
     }
 
     /** Arranges the open screen: the player's inventory, or the chest or shulker box in front of them. */
@@ -47,7 +48,7 @@ public final class InventoryLayoutClient implements ClientModInitializer {
             // A chest's own slots come first in its screen, ahead of the player's.
             menuSlots = IntStream.range(0, menu.slots.size())
                     .filter(i -> menu.slots.get(i).container != minecraft.player.getInventory()).toArray();
-            arrange = sorter;
+            arrange = current -> ChestLayout.selected().arrange(current, creativeOrder, ItemColors.reader(minecraft));
         } else {
             return;
         }
