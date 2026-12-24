@@ -65,6 +65,8 @@ public final class ButtonTest implements FabricClientGameTest {
             context.waitTicks(5);
             doubleChest(context, server);
             settings(context);
+            chestSettings(context, server);
+            everyMethod(context, server);
         } catch (java.io.IOException e) {
             throw new AssertionError(e);
         }
@@ -180,6 +182,174 @@ public final class ButtonTest implements FabricClientGameTest {
         List<String> now = context.computeOnClient(client -> list(client.player));
         check(carried.subList(0, 9).equals(now.subList(0, 9)) && carried.subList(27, 29).equals(now.subList(27, 29)),
                 "copied rows moved: " + carried + " to " + now);
+    }
+
+    /** Turns shulker boxes and barrels off and changes the menu, then opens each container the way a player does. */
+    private static void chestSettings(ClientGameTestContext context, TestServerContext server) {
+        context.setScreen(() -> null);
+        String[] blocks = {"chest", "barrel", "barrel{CustomName:'Mine'}", "shulker_box", "ender_chest"};
+        for (String block : blocks) {
+            check(buttonOn(context, server, block), "no button on " + block + " at first");
+        }
+
+        // The last one is right-clicked from its own button.
+        use(context, server, "chest");
+        double[] button = buttonPosition(context);
+        context.getInput().setCursorPos(button[0], button[1]);
+        context.waitTicks(3);
+        context.takeScreenshot("chest_tooltip_before");
+        context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+        context.waitForScreen(inventorderingmod.SettingsScreen.class);
+        context.waitTicks(5);
+        check(server.computeOnServer(s -> {
+            var player = s.getPlayerList().getPlayers().getFirst();
+            return player.containerMenu == player.inventoryMenu;
+        }), "the chest stayed open on the server");
+        context.takeScreenshot("chests_tab");
+        // Leaving every method unticked can't be saved.
+        for (String label : new String[]{"Packed together", "Each group on its own row", "Each type on its own row", "By color"}) {
+            pick(context, label);
+        }
+        context.takeScreenshot("chests_tab_none");
+        check(context.computeOnClient(client -> client.gui.screen().children().stream()
+                .filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                .map(net.minecraft.client.gui.components.Button.class::cast)
+                .anyMatch(b -> b.getMessage().getString().equals("Save") && !b.active)), "no sorting method could be saved");
+        for (String label : new String[]{"Each color in its own column", "Most first", "Light to dark"}) {
+            pick(context, label);
+        }
+        for (String label : new String[]{"Barrels", "Shulker boxes"}) {
+            tick(context, label);
+        }
+        // Switching tabs keeps the ticks.
+        click(context, "inventorderingmod.row.hotbar");
+        click(context, "inventorderingmod.row.chests");
+        context.takeScreenshot("chests_tab_changed");
+        String slots = read();
+        click(context, "inventorderingmod.save");
+        check(slots.equals(read()), "the chest page changed the slots");
+
+        boolean[] expected = {true, false, false, false, true};
+        for (int i = 0; i < blocks.length; i++) {
+            check(buttonOn(context, server, blocks[i]) == expected[i], "wrong button on " + blocks[i]);
+        }
+        use(context, server, "chest");
+        button = buttonPosition(context);
+        context.getInput().setCursorPos(button[0], button[1]);
+        context.waitTicks(3);
+        List<String> chosen = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            context.getInput().scroll(-1);
+            context.waitTicks(3);
+            try {
+                chosen.add(java.nio.file.Files.readString(FabricLoader.getInstance().getConfigDir().resolve("inventorderingmod-chest.txt")));
+            } catch (java.io.IOException e) {
+                throw new AssertionError(e);
+            }
+        }
+        context.takeScreenshot("chest_tooltip_after");
+        check(chosen.equals(List.of("most", "light", "color_columns", "most")), "scrolled through " + chosen);
+        context.setScreen(() -> null);
+    }
+
+    private static void pick(ClientGameTestContext context, String label) {
+        clickAt(context, context.computeOnClient(client -> {
+            var button = client.gui.screen().children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                    .map(net.minecraft.client.gui.components.Button.class::cast)
+                    .filter(b -> b.getMessage().getString().endsWith(label)).findFirst().orElseThrow();
+            return new double[]{button.getX() + 6, button.getY() + 6};
+        }));
+    }
+
+    private static void tick(ClientGameTestContext context, String label) {
+        clickAt(context, context.computeOnClient(client -> {
+            var box = client.gui.screen().children().stream().filter(net.minecraft.client.gui.components.Checkbox.class::isInstance)
+                    .map(net.minecraft.client.gui.components.Checkbox.class::cast)
+                    .filter(b -> b.getMessage().getString().equals(label)).findFirst().orElseThrow();
+            return new double[]{box.getX() + 6, box.getY() + 6};
+        }));
+    }
+
+    private static boolean buttonOn(ClientGameTestContext context, TestServerContext server, String block) {
+        use(context, server, block);
+        context.takeScreenshot("open_" + block.replaceAll("\\W", "_"));
+        boolean result = context.computeOnClient(client -> client.gui.screen().children().stream().anyMatch(LayoutButton.class::isInstance));
+        context.runOnClient(client -> client.player.closeContainer());
+        context.waitTicks(5);
+        return result;
+    }
+
+    /** Orders the same messy chest by each method in turn. */
+    private static void everyMethod(ClientGameTestContext context, TestServerContext server) {
+        java.nio.file.Path options = FabricLoader.getInstance().getConfigDir().resolve("inventorderingmod-chest-options.json");
+        for (String[] four : new String[][]{{"color_rows", "color_columns", "light", "columns"}, {"creative", "alphabet", "most", "fewest"}, {"rarest", "tallest"}}) {
+            open(context);
+            click(context, "inventorderingmod.row.chests");
+            for (String id : java.util.stream.Stream.of("packed", "rows", "types", "color", "color_rows", "color_columns", "light", "columns",
+                    "creative", "alphabet", "most", "fewest").filter(id -> readOptions(options).contains("\"" + id + "\"")).toList()) {
+                pick(context, net.minecraft.client.resources.language.I18n.get("inventorderingmod.chest." + id));
+            }
+            for (String id : four) {
+                pick(context, net.minecraft.client.resources.language.I18n.get("inventorderingmod.chest." + id));
+            }
+            click(context, "inventorderingmod.save");
+            for (int step = 0; step < four.length; step++) {
+                use(context, server, "chest");
+                String[] items = {"red_wool 40", "red_concrete 12", "poppy 9", "yellow_wool 30", "gold_ingot 22", "dandelion 5", "blue_wool 64",
+                        "blue_wool 11", "lapis_lazuli 33", "green_wool 7", "emerald 3", "white_wool 50", "black_wool 18", "enchanted_golden_apple 1",
+                        "nether_star 1", "pink_wool 25", "oak_planks 64", "oak_planks 64", "oak_planks 10",
+                        "oak_door 3", "oak_slab 20", "white_carpet 8"};
+                for (int i = 0; i < 27; i++) {
+                    int from = i * 11 % 27;
+                    server.runCommand("execute at @p run item replace block ~ ~1 ~2 container." + i + " with minecraft:"
+                            + (from < items.length ? items[from] : "air"));
+                }
+                context.waitTicks(5);
+                double[] at = buttonPosition(context);
+                context.getInput().setCursorPos(at[0], at[1]);
+                context.waitTicks(2);
+                if (step > 0) {
+                    context.getInput().scroll(-1);
+                    context.waitTicks(2);
+                }
+                Map<String, Integer> before = server.computeOnServer(s -> chestTotal(s.getPlayerList().getPlayers().getFirst(), 27));
+                context.clickScreenButton("inventorderingmod.chest");
+                context.waitTicks(10);
+                context.getInput().setCursorPos(1, 1);
+                context.waitTicks(2);
+                context.takeScreenshot("method_" + four[step]);
+                Map<String, Integer> after = server.computeOnServer(s -> chestTotal(s.getPlayerList().getPlayers().getFirst(), 27));
+                check(before.size() == 19, "test chest holds " + before);
+                check(before.equals(after), four[step] + " changed the items: " + before + " to " + after);
+                List<String> ordered = server.computeOnServer(s -> chestList(s.getPlayerList().getPlayers().getFirst()));
+                String order = ordered.toString();
+                check(!four[step].equals("color_rows") || order.indexOf("poppy") < order.indexOf("yellow_wool")
+                        && order.indexOf("dandelion") < order.indexOf("green_wool"), "flowers are not with their color: " + ordered);
+                System.out.println("METHOD " + four[step] + " " + server.computeOnServer(s -> chestList(s.getPlayerList().getPlayers().getFirst()).subList(0, 27)));
+                context.runOnClient(client -> client.player.closeContainer());
+                context.waitTicks(5);
+            }
+        }
+    }
+
+    private static String readOptions(java.nio.file.Path options) {
+        try {
+            return java.nio.file.Files.readString(options);
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** Puts the block in front of the player and right-clicks it. */
+    private static void use(ClientGameTestContext context, TestServerContext server, String block) {
+        server.runCommand("execute at @p run fill ~-1 ~ ~2 ~2 ~2 ~2 air");
+        server.runCommand("execute at @p run setblock ~ ~1 ~2 " + block);
+        server.runCommand("item replace entity @p weapon.mainhand with air");
+        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0");
+        context.waitTicks(5);
+        context.getInput().pressKey(options -> options.keyUse);
+        context.waitFor(client -> client.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen);
+        context.waitTicks(3);
     }
 
     private static int slots(String json) {
@@ -331,8 +501,12 @@ public final class ButtonTest implements FabricClientGameTest {
     }
 
     private static Map<String, Integer> chestTotal(Player player) {
+        return chestTotal(player, 54);
+    }
+
+    private static Map<String, Integer> chestTotal(Player player, int size) {
         Map<String, Integer> result = new TreeMap<>();
-        for (int i = 0; i < 54; i++) {
+        for (int i = 0; i < size; i++) {
             ItemStack stack = player.containerMenu.getSlot(i).getItem();
             if (!stack.isEmpty()) {
                 result.merge(stack.getItem().toString(), stack.getCount(), Integer::sum);

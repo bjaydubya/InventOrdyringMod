@@ -47,28 +47,29 @@ public final class LayoutButton extends ImageButton {
     }
 
     private List<Component> tooltip() {
+        Component settings = Component.translatable("inventorderingmod.button.settings").withStyle(ChatFormatting.GRAY);
         if (!chest) {
-            return List.of(getMessage(), help,
-                    Component.translatable("inventorderingmod.button.settings").withStyle(ChatFormatting.GRAY));
+            return List.of(getMessage(), help, settings);
         }
         List<Component> lines = new ArrayList<>();
         lines.add(getMessage());
-        for (ChestLayout layout : ChestLayout.values()) {
+        for (ChestLayout layout : ChestOptions.current().offered()) {
             boolean selected = layout == ChestLayout.selected();
             lines.add(Component.literal(selected ? "> " : "   ").append(Component.translatable(layout.translationKey()))
                     .withStyle(selected ? ChatFormatting.YELLOW : ChatFormatting.DARK_GRAY));
         }
         lines.add(help);
+        lines.add(settings);
         return lines;
     }
 
-    /** Right-clicking the inventory's button opens the settings. */
+    /** Right-clicking opens the settings. */
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        if (chest || event.button() != InputConstants.MOUSE_BUTTON_RIGHT || !isMouseOver(event.x(), event.y())) {
+        if (event.button() != InputConstants.MOUSE_BUTTON_RIGHT || !isMouseOver(event.x(), event.y())) {
             return super.mouseClicked(event, doubled);
         }
-        InventoryLayoutClient.openSettings(Minecraft.getInstance());
+        InventoryLayoutClient.openSettings(Minecraft.getInstance(), chest);
         return true;
     }
 
@@ -81,7 +82,7 @@ public final class LayoutButton extends ImageButton {
         // Touchpads send many small steps, so wait for a whole one.
         scrolled += scrollY;
         if (Math.abs(scrolled) >= 1) {
-            ChestLayout.select(ChestLayout.selected().step(scrolled > 0 ? -1 : 1));
+            ChestLayout.select(ChestLayout.step(scrolled > 0 ? -1 : 1));
             scrolled = 0;
         }
         return true;

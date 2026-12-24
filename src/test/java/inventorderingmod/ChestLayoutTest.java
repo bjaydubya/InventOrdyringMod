@@ -71,6 +71,58 @@ class ChestLayoutTest {
     }
 
     @Test
+    void ordersByNameAndByAmount() {
+        List<ItemStack> chest = chest(27, Items.STONE, Items.BREAD, Items.COAL, Items.STONE);
+        chest.get(0).setCount(5);
+        chest.get(1).setCount(7);
+        chest.get(2).setCount(30);
+        chest.get(3).setCount(64);
+        List<ItemStack> names = arrange(ChestLayout.ALPHABET, chest);
+        assertEquals(List.of(Items.BREAD, Items.COAL, Items.STONE), names.stream().limit(3).map(ItemStack::getItem).toList());
+        List<ItemStack> amounts = arrange(ChestLayout.MOST, chest);
+        assertEquals(List.of(Items.STONE, Items.STONE, Items.COAL, Items.BREAD), amounts.stream().limit(4).map(ItemStack::getItem).toList());
+    }
+
+    @Test
+    void eachItemRunsDownItsOwnColumn() {
+        List<ItemStack> result = arrange(ChestLayout.COLUMNS, chest(27, Items.IRON_SWORD, Items.IRON_SWORD, Items.IRON_SWORD,
+                Items.IRON_SWORD, Items.STONE, Items.COAL));
+        // Four swords need two columns of three.
+        for (int slot : new int[]{0, 9, 18, 1}) {
+            assertEquals(Items.IRON_SWORD, result.get(slot).getItem(), "slot " + slot);
+        }
+        assertEquals(Items.AIR, result.get(10).getItem());
+        assertEquals(Items.STONE, result.get(2).getItem());
+        assertEquals(Items.COAL, result.get(3).getItem());
+    }
+
+    @Test
+    void tallBlocksComeFirst() {
+        List<ItemStack> result = arrange(ChestLayout.TALLEST, chest(27, Items.COAL, item("white_carpet"), Items.OAK_SLAB,
+                Items.STONE, Items.TORCH, Items.OAK_DOOR));
+        assertEquals(List.of(Items.OAK_DOOR, Items.STONE, Items.TORCH, Items.OAK_SLAB, item("white_carpet"), Items.COAL),
+                result.stream().limit(6).map(ItemStack::getItem).toList());
+        everything.forEach(ChestLayout::height);
+    }
+
+    @Test
+    void plantsAreRealItems() {
+        for (String id : Shade.plants()) {
+            assertTrue(everything.contains(item(id)), id);
+        }
+    }
+
+    @Test
+    void menuHoldsFourInTheOrderPicked() {
+        ChestOptions options = ChestOptions.current().copy();
+        options.toggle(ChestLayout.LIGHT);
+        assertEquals(0, options.place(ChestLayout.LIGHT));
+        options.toggle(ChestLayout.ROWS);
+        options.toggle(ChestLayout.LIGHT);
+        assertEquals(List.of(ChestLayout.PACKED, ChestLayout.TYPES, ChestLayout.COLOR, ChestLayout.LIGHT), options.offered());
+    }
+
+    @Test
     void groupsStartOnTheirOwnRow() {
         List<ItemStack> result = arrange(ChestLayout.ROWS,
                 chest(54, Items.COAL, Items.STONE, Items.BREAD, Items.IRON_SWORD, Items.TORCH, Items.BOW));
@@ -219,7 +271,17 @@ class ChestLayoutTest {
 
     private static List<ItemStack> arrange(ChestLayout layout, List<ItemStack> stacks) {
         // There are no pictures without the game running, so use a made-up color for each item.
-        return layout.arrange(stacks, Map.of(), item -> Shade.of(item.toString().hashCode() & 0xFFFFFF));
+        return layout.arrange(stacks, Map.of(), new ChestLayout.Colors() {
+            @Override
+            public Shade shade(Item item) {
+                return Shade.of(item.toString().hashCode() & 0xFFFFFF);
+            }
+
+            @Override
+            public int light(Item item) {
+                return Shade.light(item.toString().hashCode());
+            }
+        });
     }
 
     private static List<ItemStack> chest(int size, Item... items) {

@@ -1,8 +1,10 @@
 package inventorderingmod;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -16,14 +18,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Nine text boxes for the slots of one row, and beside them every item that matches the box being typed in. */
+/**
+ * A tab for each inventory row, with nine text boxes for its slots and beside them every item that matches the box being
+ * typed in. The last tab is for chests.
+ */
 public final class SettingsScreen extends Screen {
     /** As they are on the inventory screen. {@link LayoutConfig#ROWS} is the order they choose items in, hotbar first. */
-    private static final List<String> TABS = List.of("top", "middle", "bottom", "hotbar");
+    private static final List<String> TABS = List.of("top", "middle", "bottom", "hotbar", "chests");
+    static final String CHESTS = "chests";
     private static final int WIDTH = 410;
     private static final int LIST_LEFT = 210;
     private static final int TOP = 40;
     private static final int LINE = 18;
+    private static final int LAYOUTS_TOP = TOP + 48;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int GRAY = 0xFFA0A0A0;
     private static final int RED = 0xFFFF6060;
@@ -31,10 +38,11 @@ public final class SettingsScreen extends Screen {
     private final Screen parent;
     /** What each slot's box says, by row and then column from 0. Nothing is stored until Save. */
     private final Map<String, String[]> texts = new TreeMap<>();
+    private final ChestOptions chests = ChestOptions.current().copy();
     private final List<EditBox> boxes = new ArrayList<>();
     private ItemSearch search;
     private List<ItemSearch.Entry> found = List.of();
-    private String row = "hotbar";
+    private String row;
     private int column;
     /** The whole box is selected and the mouse hasn't placed the cursor yet. */
     private boolean untouched;
@@ -43,8 +51,13 @@ public final class SettingsScreen extends Screen {
     private Button save;
 
     public SettingsScreen(Screen parent) {
+        this(parent, "hotbar");
+    }
+
+    SettingsScreen(Screen parent, String tab) {
         super(Component.literal("InventOrdyringMod"));
         this.parent = parent;
+        row = tab;
         LayoutConfig config = LayoutConfig.load();
         for (String name : LayoutConfig.ROWS) {
             String[] line = new String[9];
@@ -81,9 +94,45 @@ public final class SettingsScreen extends Screen {
         for (int i = 0; i < TABS.size(); i++) {
             String name = TABS.get(i);
             Button tab = addRenderableWidget(Button.builder(Component.translatable("inventorderingmod.row." + name), button -> show(name))
-                    .bounds(left() + i * 103, 20, 101, 16).build());
+                    .bounds(left() + i * 82, 20, 80, 16).build());
             tab.active = !name.equals(row);
         }
+        int bottom = height - 22;
+        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), button -> onClose())
+                .bounds(left() + LIST_LEFT, bottom, 98, 18).build());
+        save = addRenderableWidget(Button.builder(Component.translatable("inventorderingmod.save"), button -> save())
+                .bounds(left() + LIST_LEFT + 102, bottom, 98, 18).build());
+        if (row.equals(CHESTS)) {
+            addChestOptions();
+        } else {
+            addBoxes(bottom);
+        }
+        refresh();
+    }
+
+    private void addChestOptions() {
+        for (ChestKind kind : ChestKind.values()) {
+            addRenderableWidget(Checkbox.builder(Component.translatable(kind.translationKey()), font)
+                    .pos(left() + 2 + kind.ordinal() * 102, TOP + 13).selected(chests.allows(kind))
+                    .onValueChange((box, checked) -> chests.containers().put(kind.id(), checked)).build());
+        }
+        int perColumn = Math.ceilDiv(ChestLayout.values().length, 2);
+        int line = Math.min(20, (height - 26 - LAYOUTS_TOP) / perColumn);
+        for (ChestLayout layout : ChestLayout.values()) {
+            int place = chests.place(layout);
+            Component name = Component.translatable(layout.translationKey());
+            Button button = addRenderableWidget(Button.builder(place == 0 ? name
+                            : Component.literal(place + ".  ").append(name).withStyle(ChatFormatting.YELLOW), pressed -> {
+                        chests.toggle(layout);
+                        rebuildWidgets();
+                    })
+                    .bounds(left() + layout.ordinal() / perColumn * LIST_LEFT, LAYOUTS_TOP + layout.ordinal() % perColumn * line,
+                            WIDTH - LIST_LEFT, line - 1).build());
+            button.active = place > 0 || chests.layouts().size() < ChestOptions.MOST_LAYOUTS;
+        }
+    }
+
+    private void addBoxes(int bottom) {
         for (int i = 0; i < 9; i++) {
             int slot = i;
             int y = TOP + i * lineHeight();
@@ -107,15 +156,10 @@ public final class SettingsScreen extends Screen {
         Button copy = addRenderableWidget(Button.builder(Component.translatable("inventorderingmod.copy_row"), button -> copyRow())
                 .bounds(left() + LIST_LEFT, 2, WIDTH - LIST_LEFT, 16).build());
         copy.active = minecraft.player != null;
-        int y = height - 22;
         addRenderableWidget(Button.builder(Component.translatable("inventorderingmod.clear_row"), button -> clear(List.of(row)))
-                .bounds(left(), y, 98, 18).build());
+                .bounds(left(), bottom, 98, 18).build());
         addRenderableWidget(Button.builder(Component.translatable("inventorderingmod.clear_all"), button -> clear(LayoutConfig.ROWS))
-                .bounds(left() + 102, y, 98, 18).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), button -> onClose())
-                .bounds(left() + LIST_LEFT, y, 98, 18).build());
-        save = addRenderableWidget(Button.builder(Component.translatable("inventorderingmod.save"), button -> save())
-                .bounds(left() + LIST_LEFT + 102, y, 98, 18).build());
+                .bounds(left() + 102, bottom, 98, 18).build());
         choose(column);
     }
 
@@ -160,18 +204,21 @@ public final class SettingsScreen extends Screen {
 
     @Override
     protected void setInitialFocus() {
-        choose(column);
+        if (!boxes.isEmpty()) {
+            choose(column);
+        }
     }
 
-    /** Lists what matches the current box. */
+    /** Lists what matches the current box, and allows saving only without mistakes. */
     private void refresh() {
-        String text = texts.get(row)[column];
-        found = search.find(text);
+        found = boxes.isEmpty() ? List.of() : search.find(texts.get(row)[column]);
         highlighted = 0;
         firstShown = 0;
-        if (save != null) {
-            save.active = firstMistake() == null;
-        }
+        save.active = firstMistake() == null && offersSomething();
+    }
+
+    private boolean offersSomething() {
+        return !chests.layouts().isEmpty();
     }
 
     private String firstMistake() {
@@ -187,7 +234,7 @@ public final class SettingsScreen extends Screen {
     }
 
     private void save() {
-        if (firstMistake() != null) {
+        if (firstMistake() != null || !offersSomething()) {
             return;
         }
         List<LayoutConfig.Pin> pins = new ArrayList<>();
@@ -197,6 +244,7 @@ public final class SettingsScreen extends Screen {
             }
         }
         new LayoutConfig(List.copyOf(pins)).save();
+        chests.save();
         onClose();
     }
 
@@ -207,6 +255,9 @@ public final class SettingsScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (boxes.isEmpty()) {
+            return super.keyPressed(event);
+        }
         switch (event.key()) {
             case InputConstants.KEY_DOWN -> highlight(highlighted + 1);
             case InputConstants.KEY_UP -> highlight(highlighted - 1);
@@ -231,6 +282,9 @@ public final class SettingsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        if (boxes.isEmpty()) {
+            return super.mouseClicked(event, doubled);
+        }
         int line = lineAt(event.x(), event.y());
         if (line >= 0) {
             pick(line);
@@ -239,6 +293,9 @@ public final class SettingsScreen extends Screen {
         boolean first = untouched;
         int before = column;
         boolean used = super.mouseClicked(event, doubled);
+        if (boxes.isEmpty()) {
+            return used; // That click opened the tab without boxes.
+        }
         followFocus();
         if (column == before && getFocused() == boxes.get(column)) {
             // The first click selects the text, and the next one places the cursor.
@@ -283,6 +340,12 @@ public final class SettingsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
         super.extractRenderState(context, mouseX, mouseY, deltaTicks);
         context.text(font, title, left() + 2, 7, WHITE);
+        if (boxes.isEmpty()) {
+            context.text(font, Component.translatable("inventorderingmod.kinds"), left() + 2, TOP + 2, GRAY);
+            context.text(font, Component.translatable(offersSomething() ? "inventorderingmod.layouts" : "inventorderingmod.layouts.none"),
+                    left() + 2, LAYOUTS_TOP - 11, offersSomething() ? GRAY : RED);
+            return;
+        }
         for (int i = 0; i < 9; i++) {
             int y = TOP + i * lineHeight();
             context.text(font, String.valueOf(i + 1), left() + 2, y + 4, i == column ? WHITE : GRAY);

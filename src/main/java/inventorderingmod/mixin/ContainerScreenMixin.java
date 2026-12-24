@@ -1,12 +1,11 @@
 package inventorderingmod.mixin;
 
+import inventorderingmod.InventoryLayoutClient;
 import inventorderingmod.LayoutButton;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -39,7 +38,7 @@ abstract class ContainerScreenMixin extends Screen {
     @Inject(method = "init", at = @At("TAIL"))
     private void inventorderingmod$init(CallbackInfo info) {
         boolean inventory = (Object) this instanceof InventoryScreen;
-        if (inventory || (Object) this instanceof ContainerScreen || (Object) this instanceof ShulkerBoxScreen) {
+        if (inventory || InventoryLayoutClient.canOrder(this)) {
             inventorderingmod$button = addRenderableWidget(
                     new LayoutButton(inventory ? "inventorderingmod.button" : "inventorderingmod.chest"));
             inventorderingmod$offsetY = inventory ? 72 : 6;

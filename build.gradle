@@ -1,7 +1,7 @@
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
-version = '1.5.0'
+version = '1.6.0'
 base.archivesName = 'inventordyringmod-fabric-26.3'
 
 repositories {
@@ -18,7 +18,7 @@ fabricApi.configureTests {
 dependencies {
     minecraft "com.mojang:minecraft:26.3"
     implementation "net.fabricmc:fabric-loader:0.19.5"
-    runtimeOnly "net.fabricmc.fabric-api:fabric-api:0.160.5+26.3"
+    implementation "net.fabricmc.fabric-api:fabric-api:0.160.5+26.3"
     // Run with -PwithSorter to check both mods get along.
     if (project.hasProperty('withSorter')) {
         runtimeOnly "maven.modrinth:inventory-sorting:3.0.1+fabric-26.3"

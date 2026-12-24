@@ -1,9 +1,13 @@
 package inventorderingmod;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
@@ -29,6 +33,24 @@ public final class InventoryLayoutClient implements ClientModInitializer {
     public void onInitializeClient() {
         LayoutConfig.load();
         ChestLayout.load();
+        ChestOptions.load();
+        UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            if (level.isClientSide()) {
+                ChestKind.used(level.getBlockState(hit.getBlockPos()).getBlock());
+            }
+            return InteractionResult.PASS;
+        });
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if (level.isClientSide()) {
+                ChestKind.used(null);
+            }
+            return InteractionResult.PASS;
+        });
+    }
+
+    /** Whether this is a container the settings allow to be ordered. */
+    public static boolean canOrder(Screen screen) {
+        return ChestKind.of(screen).filter(ChestOptions.current()::allows).isPresent();
     }
 
     /** Arranges the open screen: the player's inventory, or the chest or shulker box in front of them. */
@@ -49,7 +71,7 @@ public final class InventoryLayoutClient implements ClientModInitializer {
             // A chest's own slots come first in its screen, ahead of the player's.
             menuSlots = IntStream.range(0, menu.slots.size())
                     .filter(i -> menu.slots.get(i).container != minecraft.player.getInventory()).toArray();
-            arrange = current -> ChestLayout.selected().arrange(current, creativeOrder, ItemColors.reader(minecraft));
+            arrange = current -> ChestLayout.selected().arrange(current, creativeOrder, new ItemColors(minecraft));
         } else {
             return;
         }
@@ -71,13 +93,18 @@ public final class InventoryLayoutClient implements ClientModInitializer {
         }
     }
 
-    /** Opens the settings from the inventory, and comes back to it. */
-    static void openSettings(Minecraft minecraft) {
+    /** Opens the settings from the inventory, and comes back to it. A chest is closed first, so that one leads back to the game. */
+    static void openSettings(Minecraft minecraft, boolean chest) {
         if (!minecraft.player.containerMenu.getCarried().isEmpty()) {
             tell(minecraft, "inventorderingmod.cursor");
             return;
         }
-        minecraft.gui.setScreen(new SettingsScreen(new InventoryScreen(minecraft.player)));
+        if (chest) {
+            minecraft.player.closeContainer();
+            minecraft.gui.setScreen(new SettingsScreen(null, SettingsScreen.CHESTS));
+        } else {
+            minecraft.gui.setScreen(new SettingsScreen(new InventoryScreen(minecraft.player)));
+        }
     }
 
     /** Maps inventory positions 0-35 to their slot numbers in the open screen. */
