@@ -2,13 +2,18 @@
 
 # InventOrdyringMod
 
-One click puts your inventory and chests in order, the way you like them.
+A client-side Minecraft mod that sorts your inventory and chests with one click, for **Fabric** and **Forge** on Minecraft **26.3, 26.4 and 26.4.1**.
 
-It only runs on your own computer. Servers don't need it, and it moves items with the same clicks you would make by hand.
+- **Inventory sorting with fixed slots:** your best sword, pickaxe and food always go where you want them.
+- **15 ways to sort a chest:** by type, material, color, name, amount, rarity and more.
+- **Works on any server**, because only you need it. It moves items with the same clicks you would make by hand.
+- **Chests, barrels, ender chests and shulker boxes.**
+
+![A chest sorted by material: quartz, coal, gold and emerald each on their own row](docs/materials.png)
 
 ## Download
 
-Get the file that matches your game and put it in your `mods` folder.
+Get the file that matches your game from the [latest release](https://github.com/bjaydubya/InventOrdyringMod/releases/latest), or from this table, and put it in your `mods` folder.
 
 | Minecraft | Fabric | Forge |
 |---|---|---|
@@ -76,13 +81,25 @@ In the settings, under **Chests**, choose which containers get the button and up
 
 When there aren't enough rows or columns for everything, the closest or smallest ones share. Nothing is ever left out.
 
-| Each material on its own row | Each color in its own column |
-|---|---|
-| ![Quartz, coal, gold and emerald, each on a row](docs/materials.png) | ![Red, yellow, green and blue items, each in a column](docs/color-columns.png) |
+![A chest with a column each for red, yellow, green and blue items](docs/color-columns.png)
 
 ## Your items are safe
 
 Before anything moves, the mod works out every click and checks that the result would hold exactly the same items. If it wouldn't, it moves nothing and tells you.
+
+## Questions
+
+**Does the server need this mod?** No. It's client-side only, so it works in single-player and on servers that don't have it. Sorting a big, messy chest can take a few hundred quick clicks, so check a server's rules if it has strict anti-cheat.
+
+**Can I sort chests by color?** Yes: in rainbow order, with a row or a column for each color, or from light to dark.
+
+**Can I keep my tools in the same hotbar slots?** Yes. Right-click the inventory button and choose what goes in each slot.
+
+**Can I turn it off for shulker boxes?** Yes. Chests, barrels, ender chests and shulker boxes each have their own checkbox.
+
+**Does it work with NeoForge or older versions of Minecraft?** Not at the moment.
+
+**Found a problem or have an idea?** [Open an issue](https://github.com/bjaydubya/InventOrdyringMod/issues).
 
 ## Build it yourself
 
@@ -93,3 +110,5 @@ The mod's id and its files in `config` are still called `inventorderingmod`, its
 ## Credits
 
 Designed and tested by [bjaydubya](https://github.com/bjaydubya). The code, logo and this page were made with Claude, an AI.
+
+Released under the [MIT license](LICENSE).
