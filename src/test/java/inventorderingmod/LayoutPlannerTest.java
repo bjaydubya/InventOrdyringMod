@@ -105,8 +105,8 @@ class LayoutPlannerTest {
         assertTrue(search.find("zzz").isEmpty());
         assertTrue(search.find("").size() > 1000);
         // Whatever the list offers must be accepted by the box.
-        assertTrue(search.find("").stream().allMatch(entry -> LayoutConfig.isValid(entry.text())));
-        assertTrue(LayoutConfig.isValid("Ender Pearl"));
+        assertTrue(search.find("").stream().allMatch(entry -> LayoutConfig.isValid(entry.text(), null)));
+        assertTrue(LayoutConfig.isValid("Ender Pearl", null));
         assertTrue(!search.icon("pickaxe with efficiency").isEmpty());
     }
 
@@ -136,10 +136,16 @@ class LayoutPlannerTest {
     void settingsTextSurvivesARoundTrip() {
         for (LayoutConfig.Pin pin : PINS) {
             assertEquals(pin, LayoutConfig.Pin.parse(pin.row(), pin.column(), pin.text()).orElseThrow());
-            assertTrue(LayoutConfig.isValid(pin.text()));
+            assertTrue(LayoutConfig.isValid(pin.text(), null));
         }
         assertTrue(LayoutConfig.Pin.parse("top", 1, " ").isEmpty());
-        assertTrue(!LayoutConfig.isValid("pickaxxe"));
+        assertTrue(!LayoutConfig.isValid("pickaxxe", null));
+        assertTrue(!LayoutConfig.isValid("pickaxe with fortun", null));
+        assertTrue(!LayoutConfig.isValid("pickaxe with !", null));
+        assertTrue(!LayoutConfig.isValid("food with fortune", null));
+        assertTrue(LayoutConfig.isValid("Pickaxe with Silk Touch", null));
+        assertTrue(LayoutConfig.isValid("pickaxe with minecraft:fortune", null));
+        assertTrue(LayoutConfig.isValid("pickaxe with othermod:magnet", null));
     }
 
     @Test

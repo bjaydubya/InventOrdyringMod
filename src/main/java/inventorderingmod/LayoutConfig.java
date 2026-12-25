@@ -3,6 +3,7 @@ package inventorderingmod;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.HolderLookup;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -61,8 +62,10 @@ record LayoutConfig(List<Pin> slots) {
                 .findFirst().map(Pin::text).orElse("");
     }
 
-    static boolean isValid(String text) {
-        return Pin.parse("hotbar", 1, text).map(pin -> Category.isKnown(pin.item())).orElse(true);
+    /** @param world see {@link Category#isKnownEnchantment} */
+    static boolean isValid(String text, HolderLookup.Provider world) {
+        return Pin.parse("hotbar", 1, text).map(pin -> Category.isKnown(pin.item())
+                && (pin.prefer() == null || Category.isKnownEnchantment(pin.item(), pin.prefer(), world))).orElse(true);
     }
 
     boolean save() {

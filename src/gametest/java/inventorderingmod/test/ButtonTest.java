@@ -70,6 +70,7 @@ public final class ButtonTest implements FabricClientGameTest {
             minerals(context, server);
             fullOfStone(context, server);
             failedSave(context);
+            enchantments(context);
         } catch (java.io.IOException e) {
             throw new AssertionError(e);
         }
@@ -394,6 +395,32 @@ public final class ButtonTest implements FabricClientGameTest {
         check(counts.getFirst() == 64 && counts.getLast() == 5 && counts.stream().mapToInt(i -> i).sum() == 26 * 64 + 5, "stone: " + counts);
         context.runOnClient(client -> client.player.closeContainer());
         context.waitTicks(5);
+    }
+
+    private static void enchantments(ClientGameTestContext context) {
+        open(context);
+        Map<String, Boolean> expected = new java.util.LinkedHashMap<>();
+        expected.put("axe with sharpness", true);
+        expected.put("axe with sharpnes", false);
+        expected.put("shovel with looting", false);
+        expected.put("pickaxe with silk touch", true);
+        expected.put("elytra with mending", true);
+        expected.put("enchanted_book with mending", true);
+        expected.put("food with fortune", false);
+        expected.forEach((text, valid) -> {
+            click(context, "inventorderingmod.row.top");
+            click(context, "inventorderingmod.row.hotbar");
+            clickBox(context, 2);
+            context.getInput().typeChars(text);
+            context.waitTicks(3);
+            context.takeScreenshot("enchantment_" + text.replace(' ', '_'));
+            boolean canSave = context.computeOnClient(client -> client.gui.screen().children().stream()
+                    .filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                    .map(net.minecraft.client.gui.components.Button.class::cast)
+                    .anyMatch(b -> b.getMessage().getString().equals("Save") && b.active));
+            check(canSave == valid, text + ": save " + canSave);
+        });
+        click(context, "gui.cancel");
     }
 
     /** A folder in the file's place can't be overwritten. */

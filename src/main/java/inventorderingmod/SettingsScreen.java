@@ -26,6 +26,7 @@ public final class SettingsScreen extends Screen {
     /** As they are on the inventory screen. {@link LayoutConfig#ROWS} is the order they choose items in, hotbar first. */
     private static final List<String> TABS = List.of("top", "middle", "bottom", "hotbar", "chests");
     static final String CHESTS = "chests";
+    private static final String FITS = "inventorderingmod.slot.fits";
     private static final int WIDTH = 410;
     private static final int LIST_LEFT = 210;
     private static final int TOP = 40;
@@ -50,6 +51,8 @@ public final class SettingsScreen extends Screen {
     private int firstShown;
     private Button save;
     private boolean failed;
+    /** What to say when nothing in the list matches the box. */
+    private String hint = FITS;
 
     public SettingsScreen(Screen parent) {
         this(parent, "hotbar");
@@ -144,10 +147,10 @@ public final class SettingsScreen extends Screen {
             box.setHint(Component.translatable("inventorderingmod.slot.blank").withColor(0x707070));
             box.setResponder(text -> {
                 texts.get(row)[slot] = text;
-                box.setTextColor(LayoutConfig.isValid(text) ? WHITE : RED);
+                box.setTextColor(isValid(text) ? WHITE : RED);
                 refresh();
             });
-            box.setTextColor(LayoutConfig.isValid(box.getValue()) ? WHITE : RED);
+            box.setTextColor(isValid(box.getValue()) ? WHITE : RED);
             boxes.add(addRenderableWidget(box));
             addRenderableWidget(Button.builder(Component.literal("x"), button -> {
                 box.setValue("");
@@ -212,7 +215,10 @@ public final class SettingsScreen extends Screen {
 
     /** Lists what matches the current box, and allows saving only without mistakes. */
     private void refresh() {
-        found = boxes.isEmpty() ? List.of() : search.find(texts.get(row)[column]);
+        String text = boxes.isEmpty() ? "" : texts.get(row)[column];
+        found = boxes.isEmpty() ? List.of() : search.find(text);
+        boolean itemKnown = LayoutConfig.Pin.parse("hotbar", 1, text).filter(pin -> Category.isKnown(pin.item())).isPresent();
+        hint = isValid(text) ? FITS : "inventorderingmod.slot." + (itemKnown ? "enchantment" : "unknown");
         highlighted = 0;
         firstShown = 0;
         save.active = firstMistake() == null && offersSomething();
@@ -222,9 +228,13 @@ public final class SettingsScreen extends Screen {
         return !chests.layouts().isEmpty();
     }
 
+    private boolean isValid(String text) {
+        return LayoutConfig.isValid(text, minecraft.player == null ? null : minecraft.player.connection.registryAccess());
+    }
+
     private String firstMistake() {
         return LayoutConfig.ROWS.stream().flatMap(name -> Arrays.stream(texts.get(name)))
-                .filter(text -> !LayoutConfig.isValid(text)).findFirst().orElse(null);
+                .filter(text -> !isValid(text)).findFirst().orElse(null);
     }
 
     private void pick(int index) {
@@ -370,7 +380,7 @@ public final class SettingsScreen extends Screen {
             context.text(font, font.plainSubstrByWidth(found.get(i).name(), WIDTH - LIST_LEFT - 26), x + 22, y + 5, WHITE);
         }
         if (found.isEmpty()) {
-            context.text(font, Component.translatable("inventorderingmod.slot.unknown"), x + 6, TOP + 6, RED);
+            context.text(font, Component.translatable(hint), x + 6, TOP + 6, hint.equals(FITS) ? GRAY : RED);
         }
     }
 }

@@ -1,10 +1,15 @@
 package inventorderingmod;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
@@ -85,6 +90,36 @@ final class Category {
         }
         Identifier id = Identifier.tryParse(item);
         return id != null && BuiltInRegistries.ITEM.containsKey(id);
+    }
+
+    /**
+     * Whether an enchantment exists and can go on what the slot holds, so that a typo isn't quietly ignored.
+     *
+     * @param world the enchantments of the world being played, or null outside one, where only the name can be checked
+     */
+    static boolean isKnownEnchantment(String item, String enchantment, HolderLookup.Provider world) {
+        Identifier id = Identifier.tryParse(enchantment);
+        if (id == null) {
+            return false;
+        }
+        HolderLookup.Provider registries = world == null ? VanillaEnchantments.REGISTRIES : world;
+        var found = registries.lookupOrThrow(Registries.ENCHANTMENT).get(ResourceKey.create(Registries.ENCHANTMENT, id));
+        if (found.isEmpty()) {
+            // Other mods and servers bring their own, which may just not be here right now.
+            return !id.getNamespace().equals("minecraft");
+        }
+        if (item.equals("food")) {
+            return false;
+        }
+        ItemStack example = new ItemStack(BuiltInRegistries.ITEM.getValue(
+                Identifier.parse(TOOLS.contains(item) ? "netherite_" + item : item)));
+        // Books keep enchantments they can't use themselves.
+        return world == null || example.is(Items.ENCHANTED_BOOK) || found.get().value().isSupportedItem(example);
+    }
+
+    /** Takes a moment to load, so only when it is needed. */
+    private static final class VanillaEnchantments {
+        static final HolderLookup.Provider REGISTRIES = VanillaRegistries.createWorldLookup();
     }
 
     /** Higher is better. Compared left to right. */
