@@ -49,6 +49,7 @@ public final class SettingsScreen extends Screen {
     private int highlighted;
     private int firstShown;
     private Button save;
+    private boolean failed;
 
     public SettingsScreen(Screen parent) {
         this(parent, "hotbar");
@@ -243,9 +244,11 @@ public final class SettingsScreen extends Screen {
                 LayoutConfig.Pin.parse(name, i + 1, texts.get(name)[i]).ifPresent(pins::add);
             }
         }
-        new LayoutConfig(List.copyOf(pins)).save();
-        chests.save();
-        onClose();
+        // If either fails, stay open so that nothing has to be typed again.
+        failed = !(new LayoutConfig(List.copyOf(pins)).save() && chests.save());
+        if (!failed) {
+            onClose();
+        }
     }
 
     @Override
@@ -339,7 +342,7 @@ public final class SettingsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
         super.extractRenderState(context, mouseX, mouseY, deltaTicks);
-        context.text(font, title, left() + 2, 7, WHITE);
+        context.text(font, failed ? Component.translatable("inventorderingmod.save.failed") : title, left() + 2, 7, failed ? RED : WHITE);
         if (boxes.isEmpty()) {
             context.text(font, Component.translatable("inventorderingmod.kinds"), left() + 2, TOP + 2, GRAY);
             context.text(font, Component.translatable(offersSomething() ? "inventorderingmod.layouts" : "inventorderingmod.layouts.none"),

@@ -133,8 +133,16 @@ final class ClickPlan {
         }
     }
 
-    /** Clicking one stack onto another of its kind would merge them, so park one elsewhere first. */
+    /** Clicking one stack onto another of its kind merges them, so either use that or park one elsewhere first. */
     private void swapSameKind(int a, int b) {
+        int smaller = slots[a].getCount() < slots[b].getCount() ? a : b;
+        int larger = smaller == a ? b : a;
+        int difference = slots[larger].getCount() - slots[smaller].getCount();
+        if (slots[larger].getCount() == slots[larger].getMaxStackSize()) {
+            // Topping up the smaller one leaves its old size on the cursor. This also needs no other slot.
+            transfer(larger, smaller, difference);
+            return;
+        }
         for (int spot = 0; spot < slots.length; spot++) {
             if (!ItemStack.isSameItemSameComponents(slots[spot], slots[a])) {
                 swap(spot, a);
@@ -143,6 +151,8 @@ final class ClickPlan {
                 return;
             }
         }
+        // Nothing but this item in every slot.
+        transfer(larger, smaller, difference);
     }
 
     private boolean isDone() {

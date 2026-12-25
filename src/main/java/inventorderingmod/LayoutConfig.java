@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -66,12 +65,8 @@ record LayoutConfig(List<Pin> slots) {
         return Pin.parse("hotbar", 1, text).map(pin -> Category.isKnown(pin.item())).orElse(true);
     }
 
-    void save() {
-        try {
-            Files.writeString(file(), GSON.toJson(this));
-        } catch (IOException e) {
-            InventoryLayoutClient.LOGGER.error("Can't save {}", file(), e);
-        }
+    boolean save() {
+        return ConfigFile.write(file(), GSON.toJson(this));
     }
 
     private static Path file() {

@@ -37,6 +37,7 @@
   "inventorderingmod.clear_row": "Clear this row",
   "inventorderingmod.clear_all": "Clear all rows",
   "inventorderingmod.save": "Save",
+  "inventorderingmod.save.failed": "Couldn't save. Please try again.",
   "inventorderingmod.slot.unknown": "No item matches",
   "inventorderingmod.cursor": "Put down the item you're holding first",
   "inventorderingmod.no_plan": "Couldn't arrange safely, so nothing was moved. Free up one slot and try again."

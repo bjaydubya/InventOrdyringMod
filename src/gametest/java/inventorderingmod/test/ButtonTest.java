@@ -68,6 +68,8 @@ public final class ButtonTest implements FabricClientGameTest {
             chestSettings(context, server);
             everyMethod(context, server);
             minerals(context, server);
+            fullOfStone(context, server);
+            failedSave(context);
         } catch (java.io.IOException e) {
             throw new AssertionError(e);
         }
@@ -373,6 +375,52 @@ public final class ButtonTest implements FabricClientGameTest {
         String[] words = {"quartz", "coal", "copper|iron|amethyst", "gold", "emerald", "slime"};
         for (int slot = 0; slot < 54; slot++) {
             check(after.get(slot).matches(".*(air|" + words[slot / 9] + ").*"), "slot " + slot + " holds " + after.get(slot));
+        }
+    }
+
+    private static void fullOfStone(ClientGameTestContext context, TestServerContext server) {
+        context.runOnClient(client -> client.player.closeContainer());
+        context.waitTicks(5);
+        use(context, server, "chest");
+        for (int i = 0; i < 27; i++) {
+            server.runCommand("execute at @p run item replace block ~ ~1 ~2 container." + i + " with minecraft:stone " + (i == 0 ? 5 : 64));
+        }
+        context.waitTicks(5);
+        context.clickScreenButton("inventorderingmod.chest");
+        context.waitTicks(10);
+        List<Integer> counts = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().containerMenu.slots.stream()
+                .limit(27).map(slot -> slot.getItem().getCount()).toList());
+        System.out.println("CHEST stone " + counts);
+        check(counts.getFirst() == 64 && counts.getLast() == 5 && counts.stream().mapToInt(i -> i).sum() == 26 * 64 + 5, "stone: " + counts);
+        context.runOnClient(client -> client.player.closeContainer());
+        context.waitTicks(5);
+    }
+
+    /** A folder in the file's place can't be overwritten. */
+    private static void failedSave(ClientGameTestContext context) {
+        java.nio.file.Path aside = file().resolveSibling("aside.json");
+        try {
+            String before = read();
+            open(context);
+            clickBox(context, 6);
+            context.getInput().typeChars("ladder");
+            context.waitTicks(3);
+            context.getInput().pressKey(com.mojang.blaze3d.platform.InputConstants.KEY_RETURN);
+            context.waitTicks(3);
+            java.nio.file.Files.move(file(), aside);
+            java.nio.file.Files.createDirectories(file().resolve("folder"));
+            click(context, "inventorderingmod.save");
+            context.takeScreenshot("save_failed");
+            check(context.computeOnClient(client -> client.gui.screen() instanceof inventorderingmod.SettingsScreen), "closed without saving");
+            java.nio.file.Files.delete(file().resolve("folder"));
+            java.nio.file.Files.delete(file());
+            java.nio.file.Files.move(aside, file());
+            check(before.equals(read()), "the old file changed");
+            click(context, "inventorderingmod.save");
+            check(read().contains("ladder") && !context.computeOnClient(client -> client.gui.screen() instanceof inventorderingmod.SettingsScreen),
+                    "second try did not save: " + read());
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
         }
     }
 

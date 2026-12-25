@@ -73,11 +73,7 @@ enum ChestLayout {
     /** Remembers the choice for every chest, also after a restart. */
     static void select(ChestLayout layout) {
         selected = layout;
-        try {
-            Files.writeString(file(), layout.id());
-        } catch (IOException e) {
-            InventoryLayoutClient.LOGGER.error("Can't save {}", file(), e);
-        }
+        ConfigFile.write(file(), layout.id());
     }
 
     static void load() {

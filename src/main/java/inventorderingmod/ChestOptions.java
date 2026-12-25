@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -52,13 +51,12 @@ record ChestOptions(Map<String, Boolean> containers, List<String> layouts) {
         return result.isEmpty() ? List.of(ChestLayout.PACKED) : result;
     }
 
-    void save() {
-        current = copy();
-        try {
-            Files.writeString(file(), GSON.toJson(this));
-        } catch (IOException e) {
-            InventoryLayoutClient.LOGGER.error("Can't save {}", file(), e);
+    boolean save() {
+        boolean saved = ConfigFile.write(file(), GSON.toJson(this));
+        if (saved) {
+            current = copy();
         }
+        return saved;
     }
 
     static void load() {

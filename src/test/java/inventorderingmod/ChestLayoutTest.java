@@ -62,6 +62,32 @@ class ChestLayoutTest {
         System.out.println("Most clicks for one chest: " + most);
     }
 
+    /** Every slot holds the same item, so there is nowhere to put a stack down in between. */
+    @Test
+    void ordersAChestFullOfOneItem() {
+        for (Item item : new Item[]{Items.STONE, Items.ENDER_PEARL}) {
+            int full = new ItemStack(item).getMaxStackSize();
+            for (int size : new int[]{27, 54}) {
+                for (int place = 0; place < size; place++) {
+                    for (int amount = 1; amount < full; amount++) {
+                        List<ItemStack> before = new ArrayList<>();
+                        for (int slot = 0; slot < size; slot++) {
+                            before.add(new ItemStack(item, slot == place ? amount : full));
+                        }
+                        List<ItemStack> wanted = arrange(ChestLayout.PACKED, before);
+                        assertEquals(amount, wanted.getLast().getCount());
+                        assertTrue(ClickPlan.between(before, wanted).orElseThrow().size() <= 3, item + " " + size + " " + place + " " + amount);
+                        // Neither of these two is a full stack.
+                        before.set((place + 1) % size, new ItemStack(item, full / 2));
+                        List<ItemStack> swapped = new ArrayList<>(before);
+                        Collections.swap(swapped, place, (place + 1) % size);
+                        assertTrue(ClickPlan.between(before, swapped).isPresent());
+                    }
+                }
+            }
+        }
+    }
+
     /** What keeps items safe if a layout is ever wrong: no clicks at all. */
     @Test
     void refusesALayoutThatDropsAnItem() {
