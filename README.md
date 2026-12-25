@@ -17,9 +17,9 @@ Get the file that matches your game from the [latest release](https://github.com
 
 | Minecraft | Fabric | Forge |
 |---|---|---|
-| 26.3 | [Fabric 1.7.2](downloads/26.3/inventordyringmod-fabric-26.3-1.7.2.jar) | [Forge 1.7.2](downloads/26.3/inventordyringmod-forge-26.3-1.7.2.jar) |
-| 26.4 | [Fabric 1.7.2](downloads/26.4/inventordyringmod-fabric-26.4-1.7.2.jar) | [Forge 1.7.2](downloads/26.4/inventordyringmod-forge-26.4-1.7.2.jar) |
-| 26.4.1 | [Fabric 1.7.2](downloads/26.4.1/inventordyringmod-fabric-26.4.1-1.7.2.jar) | [Forge 1.7.2](downloads/26.4.1/inventordyringmod-forge-26.4.1-1.7.2.jar) |
+| 26.3 | [Fabric 1.7.3](downloads/26.3/inventordyringmod-fabric-26.3-1.7.3.jar) | [Forge 1.7.3](downloads/26.3/inventordyringmod-forge-26.3-1.7.3.jar) |
+| 26.4 | [Fabric 1.7.3](downloads/26.4/inventordyringmod-fabric-26.4-1.7.3.jar) | [Forge 1.7.3](downloads/26.4/inventordyringmod-forge-26.4-1.7.3.jar) |
+| 26.4.1 | [Fabric 1.7.3](downloads/26.4.1/inventordyringmod-fabric-26.4.1-1.7.3.jar) | [Forge 1.7.3](downloads/26.4.1/inventordyringmod-forge-26.4.1-1.7.3.jar) |
 
 Each link opens a page with a download button at the top right.
 
