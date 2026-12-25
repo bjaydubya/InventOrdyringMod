@@ -111,10 +111,13 @@ final class Category {
         if (item.equals("food")) {
             return false;
         }
+        if (world == null) {
+            return true; // Items aren't set up on the title screen, so what fits can't be checked.
+        }
         ItemStack example = new ItemStack(BuiltInRegistries.ITEM.getValue(
                 Identifier.parse(TOOLS.contains(item) ? "netherite_" + item : item)));
         // Books keep enchantments they can't use themselves.
-        return world == null || example.is(Items.ENCHANTED_BOOK) || found.get().value().isSupportedItem(example);
+        return example.is(Items.ENCHANTED_BOOK) || found.get().value().isSupportedItem(example);
     }
 
     /** Takes a moment to load, so only when it is needed. */

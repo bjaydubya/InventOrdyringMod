@@ -1,6 +1,7 @@
 package inventorderingmod;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -35,14 +36,19 @@ final class ItemSearch {
                 .sorted(Comparator.comparing(item -> creativeOrder.getOrDefault(item, Integer.MAX_VALUE)))
                 .forEach(item -> {
                     Identifier id = BuiltInRegistries.ITEM.getKey(item);
-                    ItemStack icon = new ItemStack(item);
+                    ItemStack icon = icon(item);
                     entries.add(new Entry(id.getNamespace().equals("minecraft") ? id.getPath() : id.toString(),
-                            item.getName(icon).getString(), icon));
+                            (icon.isEmpty() ? Component.translatable(item.getDescriptionId()) : item.getName(icon)).getString(), icon));
                 });
     }
 
     private void add(String text, String name, Item icon) {
-        entries.add(new Entry(text, name, new ItemStack(icon)));
+        entries.add(new Entry(text, name, icon(icon)));
+    }
+
+    /** Empty on the title screen, because the game only sets items up once a world loads. */
+    private static ItemStack icon(Item item) {
+        return item.builtInRegistryHolder().areComponentsBound() ? new ItemStack(item) : ItemStack.EMPTY;
     }
 
     /** Closest matches first. Blank finds everything. */
