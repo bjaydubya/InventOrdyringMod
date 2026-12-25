@@ -101,6 +101,14 @@ Before anything moves, the mod works out every click and checks that the result 
 
 **Found a problem or have an idea?** [Open an issue](https://github.com/bjaydubya/InventOrdyringMod/issues).
 
+## Technical details
+
+- **Type:** client-side inventory management mod (inventory sorter and chest sorter)
+- **Mod loaders:** Fabric and Forge
+- **Servers:** needs nothing installed on the server. It sends only standard inventory clicks, with no custom packets.
+- **Settings:** an in-game config screen, also reachable from Mod Menu on Fabric and the mods list on Forge. Saved as JSON in `config`.
+- **Java:** 25
+
 ## Build it yourself
 
 The code here is the Fabric version for Minecraft 26.3. With Java 25, run `./gradlew build` (on Windows, `gradlew build`). The jar ends up in `build/libs`. `./gradlew runClientGameTest` tests it in the real game.
