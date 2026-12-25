@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -25,32 +26,45 @@ import java.util.Map;
 /** The ways to order a chest. Each returns the same items in a list of the same size. */
 enum ChestLayout {
     /** Groups follow each other without gaps. */
-    PACKED,
+    PACKED(Group.EVERYDAY),
     /** Each group starts at the left edge. */
-    ROWS,
+    ROWS(Group.EVERYDAY),
     /** Each block or material starts at the left edge, as far as there is room. */
-    TYPES,
+    TYPES(Group.EVERYDAY),
     /** Everything made of one material starts at the left edge: gold blocks, ingots and nuggets together. */
-    MATERIALS,
+    MATERIALS(Group.EVERYDAY),
     /** Reds first, then through the rainbow to brown, white, gray and black. */
-    COLOR,
-    COLOR_ROWS,
-    COLOR_COLUMNS,
+    COLOR(Group.LOOK),
+    COLOR_ROWS(Group.LOOK),
+    COLOR_COLUMNS(Group.LOOK),
     /** Light to dark, whatever the color. */
-    LIGHT,
+    LIGHT(Group.LOOK),
     /** By how tall the placed block is. What can't be placed goes last. */
-    TALLEST,
+    TALLEST(Group.LOOK),
     /** Each kind of item runs from top to bottom. */
-    COLUMNS,
+    COLUMNS(Group.EVERYDAY),
     /** As in the creative menu, without grouping by purpose. */
-    CREATIVE,
+    CREATIVE(Group.LIST),
     /** By name. */
-    ALPHABET,
+    ALPHABET(Group.LIST),
     /** What the chest holds most of comes first. */
-    MOST,
-    FEWEST,
+    MOST(Group.LIST),
+    FEWEST(Group.LIST),
     /** By the color of the name: purple, light blue, yellow, white. */
-    RAREST;
+    RAREST(Group.LIST);
+
+    /** How the settings page groups them, a column each. */
+    enum Group {
+        EVERYDAY, LOOK, LIST;
+
+        String translationKey() {
+            return "inventorderingmod.group." + name().toLowerCase(Locale.ROOT);
+        }
+
+        List<ChestLayout> layouts() {
+            return Arrays.stream(ChestLayout.values()).filter(layout -> layout.group == this).toList();
+        }
+    }
 
     /** How items look. */
     interface Colors {
@@ -63,6 +77,12 @@ enum ChestLayout {
 
     private static final int ROW = 9;
     private static ChestLayout selected = PACKED;
+
+    private final Group group;
+
+    ChestLayout(Group group) {
+        this.group = group;
+    }
 
     /** The chosen layout, or the first one offered if the settings now hide it. */
     static ChestLayout selected() {
@@ -96,6 +116,15 @@ enum ChestLayout {
 
     String translationKey() {
         return "inventorderingmod.chest." + id();
+    }
+
+    /** Short enough for a column in the settings. */
+    String shortKey() {
+        return "inventorderingmod.short." + id();
+    }
+
+    String helpKey() {
+        return "inventorderingmod.about." + id();
     }
 
     /** The next or previous layout that is offered. */

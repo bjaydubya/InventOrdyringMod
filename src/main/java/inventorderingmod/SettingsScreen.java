@@ -6,12 +6,14 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -32,6 +34,11 @@ public final class SettingsScreen extends Screen {
     private static final int TOP = 40;
     private static final int LINE = 18;
     private static final int LAYOUTS_TOP = TOP + 48;
+    /** The line above each group of sorting methods. */
+    private static final int HEADING = 12;
+    private static final int GROUP_WIDTH = (WIDTH - 8) / 3;
+    /** So that the help doesn't cover the other buttons while clicking around. */
+    private static final Duration HELP_DELAY = Duration.ofMillis(400);
     private static final int WHITE = 0xFFFFFFFF;
     private static final int GRAY = 0xFFA0A0A0;
     private static final int RED = 0xFFFF6060;
@@ -120,20 +127,32 @@ public final class SettingsScreen extends Screen {
                     .pos(left() + 2 + kind.ordinal() * 102, TOP + 13).selected(chests.allows(kind))
                     .onValueChange((box, checked) -> chests.containers().put(kind.id(), checked)).build());
         }
-        int perColumn = Math.ceilDiv(ChestLayout.values().length, 2);
-        int line = Math.min(20, (height - 26 - LAYOUTS_TOP) / perColumn);
-        for (ChestLayout layout : ChestLayout.values()) {
-            int place = chests.place(layout);
-            Component name = Component.translatable(layout.translationKey());
-            Button button = addRenderableWidget(Button.builder(place == 0 ? name
-                            : Component.literal(place + ".  ").append(name).withStyle(ChatFormatting.YELLOW), pressed -> {
-                        chests.toggle(layout);
-                        rebuildWidgets();
-                    })
-                    .bounds(left() + layout.ordinal() / perColumn * LIST_LEFT, LAYOUTS_TOP + layout.ordinal() % perColumn * line,
-                            WIDTH - LIST_LEFT, line - 1).build());
-            button.active = place > 0 || chests.layouts().size() < ChestOptions.MOST_LAYOUTS;
+        for (ChestLayout.Group group : ChestLayout.Group.values()) {
+            List<ChestLayout> layouts = group.layouts();
+            int line = Math.min(20, (height - 26 - LAYOUTS_TOP - HEADING) / layouts.size());
+            for (int i = 0; i < layouts.size(); i++) {
+                addLayout(layouts.get(i), groupLeft(group), LAYOUTS_TOP + HEADING + i * line, line - 1);
+            }
         }
+    }
+
+    private void addLayout(ChestLayout layout, int x, int y, int buttonHeight) {
+        int place = chests.place(layout);
+        Component name = Component.translatable(layout.shortKey());
+        Component help = Component.translatable(layout.translationKey()).append("\n")
+                .append(Component.translatable(layout.helpKey()).withStyle(ChatFormatting.GRAY));
+        Button button = addRenderableWidget(Button.builder(place == 0 ? name
+                        : Component.literal(place + ".  ").append(name).withStyle(ChatFormatting.YELLOW), pressed -> {
+                    chests.toggle(layout);
+                    rebuildWidgets();
+                })
+                .bounds(x, y, GROUP_WIDTH, buttonHeight).tooltip(Tooltip.create(help)).build());
+        button.setTooltipDelay(HELP_DELAY);
+        button.active = place > 0 || chests.layouts().size() < ChestOptions.MOST_LAYOUTS;
+    }
+
+    private int groupLeft(ChestLayout.Group group) {
+        return left() + group.ordinal() * (GROUP_WIDTH + 4);
     }
 
     private void addBoxes(int bottom) {
@@ -350,13 +369,16 @@ public final class SettingsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
-        super.extractRenderState(context, mouseX, mouseY, deltaTicks);
+    public void extractRenderState(GuiGraphicsExtractor context) {
+        super.extractRenderState(context);
         context.text(font, failed ? Component.translatable("inventorderingmod.save.failed") : title, left() + 2, 7, failed ? RED : WHITE);
         if (boxes.isEmpty()) {
             context.text(font, Component.translatable("inventorderingmod.kinds"), left() + 2, TOP + 2, GRAY);
             context.text(font, Component.translatable(offersSomething() ? "inventorderingmod.layouts" : "inventorderingmod.layouts.none"),
                     left() + 2, LAYOUTS_TOP - 11, offersSomething() ? GRAY : RED);
+            for (ChestLayout.Group group : ChestLayout.Group.values()) {
+                context.centeredText(font, Component.translatable(group.translationKey()), groupLeft(group) + GROUP_WIDTH / 2, LAYOUTS_TOP + 2, WHITE);
+            }
             return;
         }
         for (int i = 0; i < 9; i++) {
@@ -370,7 +392,7 @@ public final class SettingsScreen extends Screen {
 
         int x = left() + LIST_LEFT;
         context.fill(x, TOP, left() + WIDTH, listBottom(), 0xC0000000);
-        int hovered = lineAt(mouseX, mouseY);
+        int hovered = lineAt(context.mouseX(), context.mouseY());
         for (int i = firstShown; i < Math.min(found.size(), firstShown + shownLines()); i++) {
             int y = TOP + (i - firstShown) * LINE;
             if (i == hovered || i == highlighted) {

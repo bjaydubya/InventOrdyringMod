@@ -2,7 +2,7 @@
 
 # InventOrdyringMod
 
-A client-side Minecraft mod that sorts your inventory and chests with one click, for **Fabric** and **Forge** on Minecraft **26.3, 26.4 and 26.4.1**.
+A client-side Minecraft mod that sorts your inventory and chests with one click, for **Fabric** and **Forge** on Minecraft **26.4 and 26.4.1**.
 
 - **Inventory sorting with fixed slots:** your best sword, pickaxe and food always go where you want them.
 - **15 ways to sort a chest:** by type, material, color, name, amount, rarity and more.
@@ -13,15 +13,9 @@ A client-side Minecraft mod that sorts your inventory and chests with one click,
 
 ## Download
 
-Get the file that matches your game from the [latest release](https://github.com/bjaydubya/InventOrdyringMod/releases/latest), or from this table, and put it in your `mods` folder.
+This is the code for the **1.8.0 beta**, for Minecraft 26.4 and 26.4.1. Its files are on the [releases page](https://github.com/bjaydubya/InventOrdyringMod/releases), marked as a pre-release. For the finished version, see the [main page](https://github.com/bjaydubya/InventOrdyringMod).
 
-| Minecraft | Fabric | Forge |
-|---|---|---|
-| 26.3 | [Fabric 1.7.3](downloads/26.3/inventordyringmod-fabric-26.3-1.7.3.jar) | [Forge 1.7.3](downloads/26.3/inventordyringmod-forge-26.3-1.7.3.jar) |
-| 26.4 | [Fabric 1.7.3](downloads/26.4/inventordyringmod-fabric-26.4-1.7.3.jar) | [Forge 1.7.3](downloads/26.4/inventordyringmod-forge-26.4-1.7.3.jar) |
-| 26.4.1 | [Fabric 1.7.3](downloads/26.4.1/inventordyringmod-fabric-26.4.1-1.7.3.jar) | [Forge 1.7.3](downloads/26.4.1/inventordyringmod-forge-26.4.1-1.7.3.jar) |
-
-Each link opens a page with a download button at the top right.
+New in 1.8.0: the sorting methods in the settings are in three groups, and pointing at one explains what it does.
 
 - **Fabric** also needs [Fabric API](https://modrinth.com/mod/fabric-api). [Mod Menu](https://modrinth.com/mod/modmenu) is optional.
 - **Forge** needs nothing else.
@@ -111,7 +105,7 @@ Before anything moves, the mod works out every click and checks that the result 
 
 ## Build it yourself
 
-The code here is the Fabric version for Minecraft 26.3. With Java 25, run `./gradlew build` (on Windows, `gradlew build`). The jar ends up in `build/libs`. `./gradlew runClientGameTest` tests it in the real game.
+The code here is the Fabric version for Minecraft 26.4 and 26.4.1. With Java 25, run `./gradlew build -Pmc=26.4` or `./gradlew build -Pmc=26.4.1` (on Windows, `gradlew build`). The jar ends up in `build/libs`. `./gradlew runClientGameTest` tests it in the real game.
 
 The mod's id and its files in `config` are still called `inventorderingmod`, its first name, so saved settings carry over.
 

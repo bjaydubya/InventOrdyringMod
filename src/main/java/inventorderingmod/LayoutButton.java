@@ -4,11 +4,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -38,11 +38,11 @@ public final class LayoutButton extends ImageButton {
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
-        context.blit(RenderPipelines.GUI_TEXTURED, isHovered() ? HOVERED : NORMAL,
+    public void extractContents(GuiGraphicsExtractor context) {
+        context.blit(GuiPipeline.TEXTURED, isHovered() ? HOVERED : NORMAL,
                 getX(), getY(), 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
         if (isHovered()) {
-            context.setComponentTooltipForNextFrame(Minecraft.getInstance().font, tooltip(), mouseX, mouseY);
+            context.setComponentTooltipForNextFrame(Minecraft.getInstance().font, tooltip(), context.mouseX(), context.mouseY());
         }
     }
 

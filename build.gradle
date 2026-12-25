@@ -1,8 +1,10 @@
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
-version = '1.7.3'
-base.archivesName = 'inventordyringmod-fabric-26.3'
+def mc = findProperty('mc') ?: '26.4.1'
+def fapi = mc == '26.4' ? '0.169.4+26.4' : '0.170.1+26.4.1'
+version = '1.8.0-beta.2'
+base.archivesName = "inventordyringmod-fabric-${mc}"
 
 repositories {
     maven { url = 'https://api.modrinth.com/maven' }
@@ -16,23 +18,24 @@ fabricApi.configureTests {
 }
 
 dependencies {
-    minecraft "com.mojang:minecraft:26.3"
-    implementation "net.fabricmc:fabric-loader:0.19.5"
-    implementation "net.fabricmc.fabric-api:fabric-api:0.160.5+26.3"
+    minecraft "com.mojang:minecraft:${mc}"
+    implementation "net.fabricmc:fabric-loader:0.20.1"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fapi}"
     // Run with -PwithSorter to check both mods get along.
     if (project.hasProperty('withSorter')) {
         runtimeOnly "maven.modrinth:inventory-sorting:3.0.1+fabric-26.3"
     }
-    gametestImplementation "net.fabricmc.fabric-api:fabric-api:0.160.5+26.3"
+    gametestImplementation "net.fabricmc.fabric-api:fabric-api:${fapi}"
     // Optional at run time: Mod Menu opens the settings screen.
-    compileOnly "maven.modrinth:modmenu:21.0.0-beta.1"
-    gametestImplementation "maven.modrinth:modmenu:21.0.0-beta.1"
-    testImplementation "net.fabricmc:fabric-loader-junit:0.19.5"
+    compileOnly "maven.modrinth:modmenu:22.0.0-rc.3"
+    gametestImplementation "maven.modrinth:modmenu:22.0.0-rc.3"
+    testImplementation "net.fabricmc:fabric-loader-junit:0.20.1"
 }
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 processResources {
     inputs.property 'version', version
-    filesMatching('fabric.mod.json') { expand version: inputs.properties.version }
+    inputs.property 'mc', mc
+    filesMatching('fabric.mod.json') { expand version: inputs.properties.version, mc: inputs.properties.mc }
 }
 test {
     useJUnitPlatform()

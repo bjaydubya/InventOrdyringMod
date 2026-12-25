@@ -210,8 +210,13 @@ public final class ButtonTest implements FabricClientGameTest {
             return player.containerMenu == player.inventoryMenu;
         }), "the chest stayed open on the server");
         context.takeScreenshot("chests_tab");
+        // Every method explains itself, also the ones that can't be added to a full menu.
+        for (String label : new String[]{"Material rows", "Packed together", "Rarest first"}) {
+            hover(context, label);
+            context.takeScreenshot("chests_tab_help_" + label.toLowerCase(java.util.Locale.ROOT).replace(' ', '_'));
+        }
         // Leaving every method unticked can't be saved.
-        for (String label : new String[]{"Packed together", "Each group on its own row", "Each type on its own row", "By color"}) {
+        for (String label : new String[]{"Packed together", "Group rows", "Type rows", "By color"}) {
             pick(context, label);
         }
         context.takeScreenshot("chests_tab_none");
@@ -219,7 +224,7 @@ public final class ButtonTest implements FabricClientGameTest {
                 .filter(net.minecraft.client.gui.components.Button.class::isInstance)
                 .map(net.minecraft.client.gui.components.Button.class::cast)
                 .anyMatch(b -> b.getMessage().getString().equals("Save") && !b.active)), "no sorting method could be saved");
-        for (String label : new String[]{"Each color in its own column", "Most first", "Light to dark"}) {
+        for (String label : new String[]{"Color columns", "Most first", "Light to dark"}) {
             pick(context, label);
         }
         for (String label : new String[]{"Barrels", "Shulker boxes"}) {
@@ -291,10 +296,10 @@ public final class ButtonTest implements FabricClientGameTest {
             click(context, "inventorderingmod.row.chests");
             for (String id : java.util.stream.Stream.of("packed", "rows", "types", "color", "color_rows", "color_columns", "light", "columns",
                     "creative", "alphabet", "most", "fewest").filter(id -> readOptions(options).contains("\"" + id + "\"")).toList()) {
-                pick(context, net.minecraft.client.resources.language.I18n.get("inventorderingmod.chest." + id));
+                pick(context, net.minecraft.client.resources.language.I18n.get("inventorderingmod.short." + id));
             }
             for (String id : four) {
-                pick(context, net.minecraft.client.resources.language.I18n.get("inventorderingmod.chest." + id));
+                pick(context, net.minecraft.client.resources.language.I18n.get("inventorderingmod.short." + id));
             }
             click(context, "inventorderingmod.save");
             for (int step = 0; step < four.length; step++) {
@@ -340,7 +345,7 @@ public final class ButtonTest implements FabricClientGameTest {
     private static void minerals(ClientGameTestContext context, TestServerContext server) {
         open(context);
         click(context, "inventorderingmod.row.chests");
-        for (String label : new String[]{"Rarest first", "Tallest first", "Each material on its own row"}) {
+        for (String label : new String[]{"Rarest first", "Tallest first", "Material rows"}) {
             pick(context, label);
         }
         context.takeScreenshot("chests_tab_materials");
@@ -483,6 +488,18 @@ public final class ButtonTest implements FabricClientGameTest {
     private static void click(ClientGameTestContext context, String button) {
         context.clickScreenButton(button);
         context.waitTicks(3);
+    }
+
+    private static void hover(ClientGameTestContext context, String label) {
+        double[] at = context.computeOnClient(client -> {
+            var widget = client.gui.screen().children().stream().filter(net.minecraft.client.gui.components.AbstractWidget.class::isInstance)
+                    .map(net.minecraft.client.gui.components.AbstractWidget.class::cast)
+                    .filter(w -> w.getMessage().getString().endsWith(label)).findFirst().orElseThrow();
+            double scale = client.getWindow().getGuiScale();
+            return new double[]{(widget.getX() + 20) * scale, (widget.getY() + 8) * scale};
+        });
+        context.getInput().setCursorPos(at[0], at[1]);
+        context.waitTicks(15);
     }
 
     private static void clickBox(ClientGameTestContext context, int index) {
